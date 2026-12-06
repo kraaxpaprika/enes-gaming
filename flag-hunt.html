@@ -134,7 +134,7 @@ function answer(choice, btn, label) {
     EG.react("bad");
   }
   EGStats.answer(isRight);
-  EG.speak(mode === "capital" ? current.capital : current.name);
+  EG.speak(mode === "capital" ? current.capital : current.name, "en-US");
   setTimeout(nextQuestion, 2000);
 }
 

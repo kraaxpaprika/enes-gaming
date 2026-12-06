@@ -123,7 +123,7 @@ function answer(choice, btn) {
     EG.react("bad");
   }
   EGStats.answer(isRight);
-  EG.speak(current.word);
+  EG.speak(current.word, "en-US");
   setTimeout(nextQuestion, 1700);
 }
 
@@ -146,7 +146,7 @@ function endGame() {
   if (score >= TOTAL * 7) EG.confetti();
 }
 
-$("sayBtn").addEventListener("click", function () { if (current) EG.speak(current.word); });
+$("sayBtn").addEventListener("click", function () { if (current) EG.speak(current.word, "en-US"); });
 $("againBtn").addEventListener("click", startGame);
 startGame();
 </script>

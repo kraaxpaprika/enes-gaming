@@ -154,7 +154,7 @@ function nextQuestion() {
     });
     EG.react("idle", "Which one is it?");
   }
-  EG.speak(mode === "find" ? "Where is " + target + "?" : "Which province is highlighted?");
+  EG.speak(mode === "find" ? target + " nerede?" : "Hangi il işaretli?", "tr-TR");
 }
 
 function reveal(isRight, message) {

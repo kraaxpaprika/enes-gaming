@@ -141,7 +141,7 @@ function nextQuestion() {
     $("hint").textContent = "Capital city: " + country.capital;
   }
   EG.react("idle", "Click the map!");
-  EG.speak($("question").textContent);
+  EG.speak($("question").textContent, "en-US");
 }
 
 function onPick(path) {

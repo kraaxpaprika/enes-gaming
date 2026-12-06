@@ -1,0 +1,1218 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Süper Kahramanlar — Enes &amp; Fatih Mert Gaming</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🦸</text></svg>">
+<link rel="stylesheet" href="assets/css/style.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Space+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
+
+<style>
+/* ==================================================================
+   SÜPER KAHRAMANLAR — sadece bu sayfaya ait stiller.
+   Sitenin neobrutalist dili (kalın siyah çerçeve, sert gölge) korunur.
+   ================================================================== */
+.sk-stage {
+  position: relative;
+  width: 100%;
+  max-width: 820px;
+  margin: 0 auto;
+  aspect-ratio: 640 / 360;     /* oyunun mantıksal oranı (yatay) */
+  max-height: 70vh;
+  border: var(--brut-border);
+  box-shadow: var(--shadow);
+  background: #bfe8ff;
+  overflow: hidden;
+  touch-action: none;          /* parmakla sayfa kaymasın */
+  user-select: none;
+}
+.sk-stage canvas { width: 100%; height: 100%; display: block; }
+
+/* ---------- üstteki sade HUD ---------- */
+.sk-hud {
+  position: absolute; left: 0; right: 0; top: 0;
+  display: flex; align-items: center; gap: 6px;
+  padding: 8px; pointer-events: none; z-index: 3;
+  font-weight: 800; font-size: 14px;
+}
+.sk-hud .chip {
+  background: rgba(255,255,255,.92);
+  border: 2px solid var(--black);
+  box-shadow: 2px 2px 0 var(--black);
+  padding: 4px 8px; white-space: nowrap;
+}
+.sk-hud .grow { flex: 1; }
+.sk-hud .chip.hearts { letter-spacing: 1px; }
+
+/* telefonu yan çevirme ipucu — sadece dar + dikey ekranda görünür */
+.sk-rotate { display: none; }
+@media (max-width: 560px) and (orientation: portrait) {
+  .sk-rotate {
+    display: block; text-align: center; font-weight: 800; font-size: 13px;
+    background: var(--yellow); border: var(--brut-border); box-shadow: var(--shadow-sm);
+    padding: 8px; margin: 10px auto 0; max-width: 420px;
+  }
+}
+
+/* ---------- sağ üstteki küçük düğmeler ---------- */
+.sk-tools { position: absolute; right: 8px; top: 44px; display: flex; gap: 6px; z-index: 4; }
+.sk-tools button {
+  width: 36px; height: 36px; font-size: 16px; line-height: 1;
+  border: 2px solid var(--black); background: #fff; cursor: pointer;
+  box-shadow: 2px 2px 0 var(--black); padding: 0;
+}
+.sk-tools button:active { transform: translate(2px, 2px); box-shadow: none; }
+.sk-tools button.off { opacity: .45; }
+
+/* ---------- dokunmatik kumanda ---------- */
+.sk-pad { position: absolute; inset: auto 0 0 0; z-index: 4; pointer-events: none; }
+.sk-pad .side {
+  position: absolute; bottom: 10px; display: flex; gap: 10px; pointer-events: auto;
+}
+.sk-pad .left { left: 10px; }
+.sk-pad .right { right: 10px; }
+.sk-pad button {
+  width: 62px; height: 62px; border: 3px solid var(--black);
+  background: rgba(255,255,255,.88); box-shadow: 3px 3px 0 var(--black);
+  font-size: 26px; font-weight: 800; line-height: 1; padding: 0; cursor: pointer;
+  touch-action: none;
+}
+.sk-pad button.jump { width: 84px; background: var(--green); font-size: 20px; }
+.sk-pad button.down { transform: translate(3px, 3px); box-shadow: none; }
+
+/* ---------- ekranlar (menü / karakter / duraklat / sonuç) ---------- */
+.sk-screen {
+  position: absolute; inset: 0; z-index: 6;
+  display: flex; align-items: center; justify-content: center;
+  padding: 10px; text-align: center;
+  background: rgba(17,17,17,.55);
+  overflow-y: auto;
+}
+.sk-panel {
+  background: var(--paper); border: var(--brut-border);
+  box-shadow: var(--shadow); padding: 14px 16px 16px; width: 100%; max-width: 480px;
+  margin: auto 0;
+}
+.sk-panel h2 { margin: 0 0 6px; font-size: 22px; }
+.sk-panel p { margin: 4px 0; font-size: 14px; font-weight: 600; }
+.sk-panel .tiny { font-size: 11px; color: var(--muted); }
+.sk-panel .btn { width: 100%; margin-top: 8px; font-size: 17px; padding: 11px; }
+.sk-hero { font-size: 40px; line-height: 1; }
+
+/* karakter seçimi */
+.sk-chars { display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); gap: 8px; margin-top: 10px; }
+.sk-char {
+  border: 2px solid var(--black); background: #fff; box-shadow: 3px 3px 0 var(--black);
+  padding: 8px 4px; cursor: pointer; font-family: inherit; text-align: center;
+}
+.sk-char:active, .sk-char.on { transform: translate(3px, 3px); box-shadow: none; }
+.sk-char.on { background: var(--yellow); }
+.sk-char .e { display: block; font-size: 26px; line-height: 1.1; }
+.sk-char .n { display: block; font-weight: 800; font-size: 11px; margin-top: 3px; letter-spacing: .2px; }
+.sk-char .p { display: block; font-size: 9.5px; color: var(--muted); font-weight: 700; margin-top: 2px; }
+
+/* bölüm geçişi afişi */
+.sk-banner {
+  position: absolute; left: 0; right: 0; top: 36%; z-index: 5;
+  text-align: center; font-family: "Archivo Black", sans-serif;
+  font-size: 26px; color: #fff; text-shadow: 3px 3px 0 var(--black);
+  opacity: 0; transition: opacity .3s ease; pointer-events: none;
+}
+.sk-banner.on { opacity: 1; }
+
+/* ---------- dar ekranlar (telefon) ---------- */
+@media (max-width: 560px) {
+  .sk-pad button { width: 50px; height: 50px; font-size: 21px; }
+  .sk-pad button.jump { width: 66px; font-size: 15px; }
+  .sk-pad .side { bottom: 6px; gap: 7px; }
+  .sk-pad .left { left: 6px; }
+  .sk-pad .right { right: 6px; }
+  .sk-hud { font-size: 11px; padding: 5px; gap: 4px; }
+  .sk-hud .chip { padding: 2px 5px; }
+  .sk-hud #hWho { display: none; }      /* dar ekranda isim chip'i gizlensin */
+  .sk-tools { top: 34px; right: 5px; }
+  .sk-tools button { width: 30px; height: 30px; font-size: 14px; }
+  .sk-panel { padding: 10px 11px 12px; }
+  .sk-panel h2 { font-size: 19px; }
+  .sk-panel p { font-size: 12.5px; }
+  .sk-panel .btn { font-size: 15px; padding: 9px; }
+  .sk-hero { font-size: 26px; }
+  .sk-chars { gap: 6px; margin-top: 7px; }
+  .sk-char { padding: 5px 3px; }
+  .sk-char .e { font-size: 22px; }
+  .sk-char .p { display: none; }     /* güç yazısı panelde tek satırda gösterilir */
+  #scrMenu .sk-hero { display: none; }   /* menüde yer kazan */
+  #charInfo { font-size: 12px; margin: 6px 0 0; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar"></div>
+
+  <div class="sk-stage" id="stage">
+    <canvas id="cv"></canvas>
+
+    <div class="sk-hud">
+      <span class="chip hearts" id="hLives">❤️❤️❤️</span>
+      <span class="chip">🍯 <b id="hHoney">0</b></span>
+      <span class="chip">⭐ <b id="hStars">0</b>/3</span>
+      <span class="grow"></span>
+      <span class="chip" id="hWho">🦸</span>
+      <span class="chip">🗺️ <b id="hLevel">1</b>/3</span>
+    </div>
+
+    <div class="sk-tools">
+      <button id="btnPause" title="Duraklat">⏸</button>
+      <button id="btnSfx" title="Ses">🔊</button>
+      <button id="btnMusic" title="Müzik">🎵</button>
+    </div>
+
+    <div class="sk-banner" id="banner"></div>
+
+    <!-- dokunmatik kumanda -->
+    <div class="sk-pad" id="pad" hidden>
+      <div class="side left">
+        <button id="btnLeft" aria-label="Sol">◀</button>
+        <button id="btnRight" aria-label="Sağ">▶</button>
+      </div>
+      <div class="side right">
+        <button id="btnJump" class="jump" aria-label="Zıpla">ZIPLA ⤒</button>
+      </div>
+    </div>
+
+    <!-- ---------- ana menü + karakter seçimi ---------- -->
+    <div class="sk-screen" id="scrMenu">
+      <div class="sk-panel">
+        <div class="sk-hero">🦸‍♂️🍯🦸‍♀️</div>
+        <h2>Süper Kahramanlar</h2>
+        <p>Kahramanını seç, balları topla, yıldızları bul!</p>
+        <div class="sk-chars" id="charList"></div>
+        <p id="charInfo"><b>ENES</b> — Süper zıplayış 🐻</p>
+        <button class="btn green" id="btnPlay">▶ BAŞLA</button>
+        <button class="btn ghost" id="btnHow">❓ Nasıl oynanır?</button>
+      </div>
+    </div>
+
+    <!-- ---------- nasıl oynanır ---------- -->
+    <div class="sk-screen" id="scrHow" hidden>
+      <div class="sk-panel">
+        <div class="sk-hero">👆</div>
+        <h2>Çok kolay!</h2>
+        <p><b>◀ ▶</b> ile yürü, <b>ZIPLA</b> ile zıpla</p>
+        <p>🍯 balları topla · ⭐ 3 yıldızı bul</p>
+        <p>🐛 🐝 düşmanların <b>üstüne</b> zıpla!</p>
+        <p>🚩 bayrağa ulaş → yeni bölüm</p>
+        <p class="tiny">Bilgisayarda: ← → ok tuşları, zıplamak için SPACE veya ↑</p>
+        <button class="btn green" id="btnHowOk">TAMAM</button>
+      </div>
+    </div>
+
+    <!-- ---------- bölüm başlangıcı ---------- -->
+    <div class="sk-screen" id="scrIntro" hidden>
+      <div class="sk-panel">
+        <div class="sk-hero" id="introEmoji">🌳</div>
+        <h2 id="introTitle">1. Bölüm</h2>
+        <p id="introText">Hadi başlayalım!</p>
+        <button class="btn green" id="btnGo">HADİ! ▶</button>
+      </div>
+    </div>
+
+    <!-- ---------- duraklat ---------- -->
+    <div class="sk-screen" id="scrPause" hidden>
+      <div class="sk-panel">
+        <div class="sk-hero">⏸</div>
+        <h2>Mola</h2>
+        <button class="btn green" id="btnResume">▶ DEVAM</button>
+        <button class="btn ghost" id="btnQuit">🏠 Menü</button>
+      </div>
+    </div>
+
+    <!-- ---------- bölüm bitti ---------- -->
+    <div class="sk-screen" id="scrLevel" hidden>
+      <div class="sk-panel">
+        <div class="sk-hero">🚩</div>
+        <h2 id="lvTitle">Bölüm tamam!</h2>
+        <p id="lvText"></p>
+        <button class="btn green" id="btnNext">SONRAKİ BÖLÜM ▶</button>
+      </div>
+    </div>
+
+    <!-- ---------- canlar bitti ---------- -->
+    <div class="sk-screen" id="scrFail" hidden>
+      <div class="sk-panel">
+        <div class="sk-hero">🤕</div>
+        <h2>Tekrar deneyelim!</h2>
+        <p id="failText">Hiç sorun değil.</p>
+        <button class="btn green" id="btnRetry">🔄 TEKRAR OYNA</button>
+        <button class="btn ghost" id="btnFailMenu">🏠 Menü</button>
+      </div>
+    </div>
+
+    <!-- ---------- oyun bitti (3 bölüm) ---------- -->
+    <div class="sk-screen" id="scrDone" hidden>
+      <div class="sk-panel">
+        <div class="sk-hero">🏆</div>
+        <h2>Şampiyon!</h2>
+        <p id="doneText"></p>
+        <p class="tiny" id="doneTiny"></p>
+        <button class="btn green" id="btnAgain">🔄 TEKRAR OYNA</button>
+        <a class="btn ghost" href="hub.html">🏠 Oyun menüsü</a>
+      </div>
+    </div>
+  </div>
+
+  <p class="sk-rotate">📱↔️ Telefonu yan çevirirsen oyun çok daha büyük görünür!</p>
+
+  <p class="footer-note">Enes &amp; Fatih Mert için ❤️ ile yapıldı</p>
+</div>
+
+<script src="assets/js/config.js"></script>
+<script src="assets/js/stats.js"></script>
+<script src="assets/js/app.js"></script>
+<script>
+/* ==================================================================
+   SÜPER KAHRAMANLAR
+   Tek dosyalık, bağımlılıksız bir 2D platform oyunu (Superbear tadında).
+   5 oynanabilir karakter, 3 bölüm, bal + yıldız toplama,
+   düşmanların üstüne zıplama ve bayrağa ulaşma.
+
+   Yeni bölüm eklemek için tek yapılacak: aşağıdaki LEVELS dizisine
+   bir satır daha yazmak.
+   ================================================================== */
+EG.Auth.guard();
+EG.buildTopbar("Süper Kahramanlar 🦸", "Koş, zıpla, balları topla", "hub.html", { tr: true });
+EGStats.beginSession("kahraman");
+
+(function () {
+"use strict";
+
+var $ = function (id) { return document.getElementById(id); };
+
+/* ============================================================
+   1) MANTIKSAL EKRAN
+   ============================================================ */
+var W = 640, H = 360;      // oyunun mantıksal kutusu (yatay)
+var GY = 288;              // zeminin üst çizgisi
+
+/* Dar/dikey telefon ekranlarında kamerayı yakınlaştırıyoruz: daha az
+   dünya görünür ama her şey çok daha büyük ve okunaklı olur. */
+var VIEW = { w: W };
+function viewWidth() {
+  var narrow = window.matchMedia("(max-width: 620px) and (orientation: portrait)").matches;
+  return narrow ? 420 : W;
+}
+
+/* ============================================================
+   2) KARAKTERLER
+   Her kahramanın küçük bir süper gücü var — hepsi eğlenceli,
+   hiçbiri oyunu zorlaştırmıyor.
+   ============================================================ */
+var CHARS = [
+  {
+    id: "enes", name: "ENES", emoji: "🐻", perk: "Süper zıplayış",
+    body: "#2f6fe4", cape: "#ff4d5e", hair: "#2a1a10", skin: "#ffd9b8",
+    girl: false, jump: 620, speed: 195, hearts: 3, doubleJump: false, magnet: 0,
+    line: "Enes hazır! Çok yükseğe zıplayabilirim!"
+  },
+  {
+    id: "fatih", name: "FATİH MERT", emoji: "⚡", perk: "Çok hızlı koşar",
+    body: "#ff8a3d", cape: "#ffd23f", hair: "#1e1208", skin: "#f7c9a2",
+    girl: false, jump: 560, speed: 250, hearts: 3, doubleJump: false, magnet: 0,
+    line: "Fatih Mert geliyor! Rüzgâr gibi koşarım!"
+  },
+  {
+    id: "arif", name: "ARİF", emoji: "🛡️", perk: "Fazladan kalp",
+    body: "#2dd881", cape: "#2f6fe4", hair: "#3a2a1d", skin: "#ffd9b8",
+    girl: false, jump: 565, speed: 190, hearts: 4, doubleJump: false, magnet: 0,
+    line: "Arif burada! Benim bir kalbim daha var!"
+  },
+  {
+    id: "zehra", name: "ZEHRA NİSA", emoji: "🦋", perk: "Havada çift zıplama",
+    body: "#ff90e8", cape: "#a78bfa", hair: "#241208", skin: "#ffe0c4",
+    girl: true, jump: 545, speed: 195, hearts: 3, doubleJump: true, magnet: 0,
+    line: "Zehra Nisa uçmaya hazır! Havada bir daha zıplarım!"
+  },
+  {
+    id: "suat", name: "SUAT ALP", emoji: "🧲", perk: "Balları kendine çeker",
+    body: "#a78bfa", cape: "#2dd881", hair: "#2b1b0e", skin: "#f3c49b",
+    girl: false, jump: 570, speed: 195, hearts: 3, doubleJump: false, magnet: 72,
+    line: "Suat Alp geldi! Ballar bana doğru uçuyor!"
+  }
+];
+var hero = CHARS[0];
+
+/* ============================================================
+   3) BÖLÜMLER
+   segs : zemin parçaları [başlangıç x, genişlik] — araları boşluk (uçurum)
+   plats: havadaki platformlar [x, y, genişlik]
+   foes : düşmanlar [x, y, tip]  (tip: "crawl" yerde, "bee" havada)
+   stars: 3 yıldız [x, y]
+   ============================================================ */
+var LEVELS = [
+  {
+    name: "1. BÖLÜM — BAHÇE", emoji: "🌻", len: 2800,
+    intro: "Balları topla, 3 yıldızı bul ve bayrağa koş!",
+    sky: "#bfe8ff", hill: "#9fdcb4", ground: "#7ac98f", dirt: "#8b5a3c",
+    far: ["🌳", "🏡", "🌲", "🌻"],
+    segs: [[0, 760], [850, 620], [1550, 520], [2150, 650]],
+    plats: [[420, 212, 110], [600, 160, 90], [1000, 215, 120], [1250, 172, 110],
+            [1650, 206, 130], [1900, 160, 100], [2300, 200, 120], [2520, 156, 110]],
+    foes: [[620, 0, "crawl"], [1180, 0, "crawl"], [1760, 0, "crawl"], [2400, 0, "crawl"],
+           [1120, 150, "bee"], [2010, 120, "bee"]],
+    stars: [[645, 118], [1305, 116], [2575, 112]]
+  },
+  {
+    name: "2. BÖLÜM — ORMAN", emoji: "🌲", len: 3400,
+    intro: "Daha çok uçurum, daha çok arı! Dikkatli zıpla.",
+    sky: "#d6f0ff", hill: "#7fc9a6", ground: "#5bb583", dirt: "#7a4b30",
+    far: ["🌲", "🍄", "🌳", "🦊"],
+    segs: [[0, 620], [710, 480], [1280, 420], [1790, 360], [2240, 520], [2850, 550]],
+    plats: [[300, 202, 100], [480, 150, 90], [800, 206, 110], [1020, 160, 100],
+            [1350, 196, 110], [1560, 146, 100], [1850, 200, 120], [2050, 150, 90],
+            [2350, 196, 110], [2600, 150, 100], [2950, 196, 120], [3150, 146, 110]],
+    foes: [[360, 0, "crawl"], [900, 0, "crawl"], [1420, 0, "crawl"], [1950, 0, "crawl"],
+           [2450, 0, "crawl"], [3000, 0, "crawl"],
+           [1120, 128, "bee"], [2160, 120, "bee"], [2720, 130, "bee"]],
+    stars: [[525, 106], [1605, 102], [3205, 102]]
+  },
+  {
+    name: "3. BÖLÜM — GÖKYÜZÜ KALESİ", emoji: "☁️", len: 3800,
+    intro: "Bulutların üstünde! Platformdan platforma zıpla.",
+    sky: "#ffe9c9", hill: "#c9b3ef", ground: "#a893e8", dirt: "#6b5aa8",
+    far: ["☁️", "🏰", "🎈", "🌈"],
+    segs: [[0, 520], [700, 300], [1150, 260], [1600, 240], [2050, 300], [2500, 280], [2950, 850]],
+    plats: [[250, 202, 100], [420, 150, 90], [560, 232, 100], [780, 190, 100],
+            [960, 146, 90], [1010, 236, 100], [1260, 190, 110], [1420, 142, 90],
+            [1470, 236, 100], [1700, 186, 110], [1870, 142, 90], [1920, 236, 100],
+            [2150, 186, 110], [2320, 142, 90], [2370, 236, 100], [2600, 186, 110],
+            [2770, 142, 90], [2820, 236, 100], [3050, 192, 120], [3250, 146, 110],
+            [3450, 198, 120]],
+    foes: [[320, 0, "crawl"], [1180, 0, "crawl"], [2100, 0, "crawl"], [3060, 0, "crawl"],
+           [900, 108, "bee"], [1520, 108, "bee"], [2220, 108, "bee"], [2900, 108, "bee"]],
+    stars: [[465, 104], [1915, 196], [3495, 150]]
+  }
+];
+
+/* ============================================================
+   4) SES — hepsi Web Audio ile üretiliyor, dosya yok
+   ============================================================ */
+var Sfx = (function () {
+  var ctx = null, musicOn = true, sfxOn = true, musicTimer = null, step = 0, base = 261.63;
+
+  function ac() {
+    if (!ctx) { var AC = window.AudioContext || window.webkitAudioContext; if (AC) ctx = new AC(); }
+    if (ctx && ctx.state === "suspended") ctx.resume();
+    return ctx;
+  }
+  function beep(freq, dur, type, vol, when) {
+    var c = ac(); if (!c) return;
+    var t0 = c.currentTime + (when || 0);
+    var osc = c.createOscillator(), g = c.createGain();
+    osc.type = type || "square";
+    osc.frequency.setValueAtTime(freq, t0);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(vol || 0.14, t0 + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    osc.connect(g).connect(c.destination);
+    osc.start(t0); osc.stop(t0 + dur + 0.02);
+  }
+  var MELODY = [0, 7, 12, 7, 4, 7, 9, 7, 2, 9, 14, 9, 5, 9, 11, 9];
+  function hz(s) { return base * Math.pow(2, s / 12); }
+  function tick() {
+    if (!musicOn) return;
+    var s = MELODY[step % MELODY.length];
+    beep(hz(s), 0.13, "square", 0.045);
+    if (step % 4 === 0) beep(hz(s - 12), 0.2, "triangle", 0.06);
+    step++;
+  }
+  return {
+    startMusic: function () { ac(); if (musicTimer) clearInterval(musicTimer); musicTimer = setInterval(tick, 185); },
+    stopMusic: function () { if (musicTimer) clearInterval(musicTimer); musicTimer = null; },
+    setKey: function (i) { base = [261.63, 311.13, 349.23][i % 3]; },
+    setMusic: function (on) { musicOn = on; if (on) Sfx.startMusic(); else Sfx.stopMusic(); },
+    setSfx: function (on) { sfxOn = on; },
+    unlock: function () { ac(); },
+
+    jump:  function () { if (sfxOn) { beep(430, 0.08, "square", 0.11); beep(700, 0.09, "square", 0.09, 0.055); } },
+    jump2: function () { if (sfxOn) { beep(620, 0.07, "square", 0.1); beep(960, 0.09, "square", 0.08, 0.05); } },
+    honey: function () { if (sfxOn) { beep(900, 0.06, "square", 0.1); beep(1300, 0.08, "square", 0.08, 0.045); } },
+    star:  function () { if (sfxOn) [784, 988, 1319].forEach(function (f, i) { beep(f, 0.13, "square", 0.11, i * 0.07); }); },
+    stomp: function () { if (sfxOn) { beep(300, 0.07, "triangle", 0.13); beep(520, 0.1, "triangle", 0.1, 0.05); } },
+    hit:   function () { if (sfxOn) beep(170, 0.22, "sawtooth", 0.13); },
+    level: function () { if (sfxOn) [523, 659, 784, 1047].forEach(function (f, i) { beep(f, 0.18, "square", 0.12, i * 0.1); }); },
+    over:  function () { if (sfxOn) [392, 330, 262, 196].forEach(function (f, i) { beep(f, 0.22, "triangle", 0.12, i * 0.13); }); }
+  };
+})();
+
+/* ============================================================
+   5) OYUN DURUMU
+   ============================================================ */
+var cv = $("cv"), ctx = cv.getContext("2d");
+
+var G = {
+  mode: "menu",        // menu | intro | play | pause | levelend | fail | done
+  level: 0,
+  lives: 3,
+  honey: 0,            // bu bölümde toplanan bal
+  totalHoney: 0,
+  stars: 0,
+  totalStars: 0,
+  score: 0,
+  invuln: 0,
+  camX: 0,
+  solids: [],          // zemin + platformlar
+  items: [],           // ballar ve yıldızlar
+  foes: [],
+  pops: [],
+  clouds: [],
+  props: [],
+  goal: { x: 0, y: 0 },
+  checkpoint: { x: 40, y: GY - 40 },
+  t: 0
+};
+
+var P = {
+  x: 40, y: GY - 40, w: 26, h: 36,
+  vx: 0, vy: 0, face: 1, onGround: false, jumps: 0, runT: 0, coyote: 0
+};
+
+var GRAVITY = 1500, ACCEL = 1100, FRICTION = 1500;
+
+/* ============================================================
+   6) YARDIMCILAR
+   ============================================================ */
+function rnd(a, b) { return a + Math.random() * (b - a); }
+function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
+function lvl() { return LEVELS[G.level]; }
+
+function setHud() {
+  $("hLives").textContent = "❤️".repeat(Math.max(0, G.lives)) + "🖤".repeat(Math.max(0, hero.hearts - G.lives));
+  $("hHoney").textContent = G.honey;
+  $("hStars").textContent = G.stars;
+  $("hLevel").textContent = G.level + 1;
+  $("hWho").textContent = hero.emoji + " " + hero.name;
+}
+
+var SCREENS = ["scrMenu", "scrHow", "scrIntro", "scrPause", "scrLevel", "scrFail", "scrDone"];
+function showScreen(id) {
+  SCREENS.forEach(function (s) { $(s).hidden = (s !== id); });
+  $("pad").hidden = !!id;      // kumanda sadece oynarken görünsün
+}
+function hideScreens() { showScreen(""); }
+
+var bannerTimer = null;
+function banner(text) {
+  var el = $("banner");
+  el.textContent = text;
+  el.classList.add("on");
+  if (bannerTimer) clearTimeout(bannerTimer);
+  bannerTimer = setTimeout(function () { el.classList.remove("on"); }, 1700);
+}
+
+function pop(x, y, text, color) { G.pops.push({ x: x, y: y, text: text, c: color, life: 1.1 }); }
+
+/* ============================================================
+   7) BÖLÜM KURULUMU
+   ============================================================ */
+function buildLevel() {
+  var L = lvl();
+  G.solids = []; G.items = []; G.foes = []; G.pops = [];
+  G.honey = 0; G.stars = 0; G.camX = 0;
+
+  /* zemin parçaları */
+  L.segs.forEach(function (s) {
+    G.solids.push({ x: s[0], y: GY, w: s[1], h: H - GY + 80, ground: true });
+  });
+  /* havadaki platformlar */
+  L.plats.forEach(function (p) {
+    G.solids.push({ x: p[0], y: p[1], w: p[2], h: 18, ground: false });
+  });
+
+  /* her platformun üstüne 3 bal */
+  L.plats.forEach(function (p) {
+    var cx = p[0] + p[2] / 2;
+    [-34, 0, 34].forEach(function (d) { addHoney(cx + d, p[1] - 26); });
+  });
+  /* uçurumların üstüne kavis çizen ballar — zıplamak ödüllendirilsin */
+  for (var i = 0; i < L.segs.length - 1; i++) {
+    var endX = L.segs[i][0] + L.segs[i][1];
+    var nextX = L.segs[i + 1][0];
+    var gap = nextX - endX;
+    if (gap < 30) continue;
+    for (var k = 1; k <= 3; k++) {
+      var r = k / 4;
+      addHoney(endX + gap * r, GY - 56 - Math.sin(r * Math.PI) * 42);
+    }
+  }
+  /* yıldızlar */
+  L.stars.forEach(function (s) {
+    G.items.push({ x: s[0], y: s[1], r: 15, kind: "star", t: Math.random() * 6 });
+  });
+
+  /* düşmanlar */
+  L.foes.forEach(function (f) {
+    if (f[2] === "bee") {
+      G.foes.push({ x: f[0], y: f[1], w: 26, h: 24, type: "bee",
+                    dir: 1, minX: f[0] - 70, maxX: f[0] + 70, baseY: f[1], t: Math.random() * 6, alive: true });
+    } else {
+      var seg = segAt(f[0]);
+      var minX = seg ? seg.x + 6 : f[0] - 60;
+      var maxX = seg ? seg.x + seg.w - 32 : f[0] + 60;
+      G.foes.push({ x: f[0], y: GY - 24, w: 28, h: 24, type: "crawl",
+                    dir: 1, minX: minX, maxX: maxX, baseY: GY - 24, t: 0, alive: true });
+    }
+  });
+
+  /* bayrak: son zemin parçasının sonuna yakın */
+  var last = L.segs[L.segs.length - 1];
+  G.goal = { x: last[0] + last[1] - 90, y: GY - 58 };
+
+  /* dekor */
+  G.clouds = [];
+  for (var c = 0; c < 7; c++) G.clouds.push({ x: rnd(0, L.len), y: rnd(40, 150), s: rnd(0.25, 0.6), r: rnd(13, 24) });
+  G.props = [];
+  for (var q = 0; q < 14; q++) G.props.push({ x: rnd(0, L.len), e: pick(L.far), s: rnd(0.3, 0.6) });
+
+  /* oyuncuyu başa koy */
+  G.checkpoint = { x: 40, y: GY - P.h - 2 };
+  respawn();
+  Sfx.setKey(G.level);
+  setHud();
+}
+
+function addHoney(x, y) { G.items.push({ x: x, y: y, r: 12, kind: "honey", t: Math.random() * 6 }); }
+
+function segAt(x) {
+  var found = null;
+  G.solids.forEach(function (s) { if (s.ground && x >= s.x && x <= s.x + s.w) found = s; });
+  return found;
+}
+
+function respawn() {
+  P.x = G.checkpoint.x; P.y = G.checkpoint.y;
+  P.vx = 0; P.vy = 0; P.jumps = 0; P.onGround = false; P.face = 1;
+}
+
+/* ============================================================
+   8) GİRİŞ — klavye + dokunmatik
+   ============================================================ */
+var keys = { left: false, right: false };
+
+function doJump() {
+  if (G.mode !== "play") return;
+  var maxJumps = hero.doubleJump ? 2 : 1;
+  var canFirst = P.onGround || P.coyote > 0;
+  if (canFirst && P.jumps === 0) {
+    P.vy = -hero.jump; P.jumps = 1; P.onGround = false; P.coyote = 0; Sfx.jump();
+  } else if (P.jumps >= 1 && P.jumps < maxJumps) {
+    P.vy = -hero.jump * 0.85; P.jumps++; Sfx.jump2();
+    pop(P.x + P.w / 2, P.y - 6, "🦋", "#ff90e8");
+  }
+}
+
+document.addEventListener("keydown", function (e) {
+  if (e.code === "ArrowLeft" || e.key === "a" || e.key === "A") { keys.left = true; e.preventDefault(); }
+  if (e.code === "ArrowRight" || e.key === "d" || e.key === "D") { keys.right = true; e.preventDefault(); }
+  if (e.code === "Space" || e.code === "ArrowUp" || e.key === "w" || e.key === "W") {
+    e.preventDefault(); Sfx.unlock();
+    if (G.mode === "menu") startGame(); else doJump();
+  }
+  if (e.key === "p" || e.key === "P") togglePause();
+});
+document.addEventListener("keyup", function (e) {
+  if (e.code === "ArrowLeft" || e.key === "a" || e.key === "A") keys.left = false;
+  if (e.code === "ArrowRight" || e.key === "d" || e.key === "D") keys.right = false;
+});
+
+/* dokunmatik düğmeler: basılı tutunca yürü */
+function holdBtn(id, onDown, onUp) {
+  var el = $(id);
+  function down(e) { e.preventDefault(); el.classList.add("down"); Sfx.unlock(); onDown(); }
+  function up(e) { if (e) e.preventDefault(); el.classList.remove("down"); if (onUp) onUp(); }
+  el.addEventListener("pointerdown", down);
+  el.addEventListener("pointerup", up);
+  el.addEventListener("pointercancel", up);
+  el.addEventListener("pointerleave", up);
+}
+holdBtn("btnLeft", function () { keys.left = true; }, function () { keys.left = false; });
+holdBtn("btnRight", function () { keys.right = true; }, function () { keys.right = false; });
+holdBtn("btnJump", function () { doJump(); });
+
+/* ============================================================
+   9) ÇARPIŞMA
+   ============================================================ */
+function overlaps(a, b) {
+  return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+}
+
+function moveAndCollide(dt) {
+  /* --- yatay --- */
+  P.x += P.vx * dt;
+  G.solids.forEach(function (s) {
+    if (!overlaps(P, s)) return;
+    /* platformun yan duvarına çarpınca dur */
+    if (P.vx > 0) P.x = s.x - P.w;
+    else if (P.vx < 0) P.x = s.x + s.w;
+    P.vx = 0;
+  });
+
+  /* --- düşey --- */
+  P.vy += GRAVITY * dt;
+  if (P.vy > 900) P.vy = 900;
+  P.y += P.vy * dt;
+
+  var landed = false;
+  G.solids.forEach(function (s) {
+    if (!overlaps(P, s)) return;
+    if (P.vy > 0) {                       // üstüne iniyor
+      P.y = s.y - P.h; P.vy = 0; landed = true;
+      if (s.x + 20 > G.checkpoint.x) G.checkpoint = { x: Math.max(s.x + 20, Math.min(P.x, s.x + s.w - 40)), y: s.y - P.h - 2 };
+    } else if (P.vy < 0) {                // kafasını vuruyor
+      P.y = s.y + s.h; P.vy = 0;
+    }
+  });
+
+  if (landed) { P.onGround = true; P.jumps = 0; P.coyote = 0.12; }
+  else { P.onGround = false; P.coyote = Math.max(0, P.coyote - dt); }
+
+  /* bölüm sınırları */
+  if (P.x < 0) { P.x = 0; P.vx = 0; }
+  if (P.x + P.w > lvl().len) { P.x = lvl().len - P.w; P.vx = 0; }
+}
+
+function hurt(reason) {
+  if (G.invuln > 0) return;
+  G.lives--;
+  G.invuln = 1.5;
+  Sfx.hit();
+  EGStats.answer(false);
+  pop(P.x + P.w / 2, P.y - 6, reason || "Ayy!", "#d92c3c");
+  setHud();
+  if (G.lives <= 0) { failGame(); return; }
+  P.vy = -300;
+  P.vx = -P.face * 120;
+}
+
+function fellDown() {
+  if (G.lives <= 0) return;
+  G.lives--;
+  Sfx.hit();
+  EGStats.answer(false);
+  setHud();
+  if (G.lives <= 0) { failGame(); return; }
+  G.invuln = 1.2;
+  respawn();
+  banner("Tekrar dene! 💪");
+}
+
+/* ============================================================
+   10) GÜNCELLEME
+   ============================================================ */
+function update(dt) {
+  G.t += dt;
+  if (G.invuln > 0) G.invuln -= dt;
+
+  /* --- yürüme --- */
+  var dir = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+  if (dir !== 0) {
+    P.vx += dir * ACCEL * dt;
+    P.face = dir;
+    P.runT += dt * 11;
+  } else {
+    if (P.vx > 0) P.vx = Math.max(0, P.vx - FRICTION * dt);
+    else if (P.vx < 0) P.vx = Math.min(0, P.vx + FRICTION * dt);
+  }
+  var max = hero.speed;
+  if (P.vx > max) P.vx = max;
+  if (P.vx < -max) P.vx = -max;
+
+  moveAndCollide(dt);
+
+  /* uçuruma düştü mü */
+  if (P.y > H + 40) { fellDown(); return; }
+
+  /* --- kamera --- */
+  var want = P.x - VIEW.w * 0.38;
+  G.camX += (want - G.camX) * Math.min(1, dt * 8);
+  if (G.camX < 0) G.camX = 0;
+  if (G.camX > lvl().len - VIEW.w) G.camX = lvl().len - VIEW.w;
+
+  /* --- toplanabilirler --- */
+  for (var i = G.items.length - 1; i >= 0; i--) {
+    var it = G.items[i];
+    it.t += dt * 4;
+
+    /* Suat Alp'in mıknatısı */
+    if (hero.magnet && it.kind === "honey") {
+      var mx = P.x + P.w / 2 - it.x, my = P.y + P.h / 2 - it.y;
+      var md = Math.sqrt(mx * mx + my * my);
+      if (md < hero.magnet && md > 1) { it.x += mx / md * 150 * dt; it.y += my / md * 150 * dt; }
+    }
+
+    if (!circleHitsPlayer(it)) continue;
+    G.items.splice(i, 1);
+    if (it.kind === "honey") {
+      G.honey++; G.totalHoney++; G.score += 10;
+      Sfx.honey();
+      pop(it.x, it.y, "+10", "#b45309");
+    } else {
+      G.stars++; G.totalStars++; G.score += 50;
+      Sfx.star();
+      pop(it.x, it.y, "YILDIZ! +50", "#0a8a4a");
+      banner("⭐ " + G.stars + " / 3");
+    }
+    EGStats.answer(true);
+    setHud();
+  }
+
+  /* --- düşmanlar --- */
+  G.foes.forEach(function (f) {
+    if (!f.alive) return;
+    f.t += dt;
+    if (f.type === "bee") {
+      f.x += f.dir * 60 * dt;
+      if (f.x < f.minX) { f.x = f.minX; f.dir = 1; }
+      if (f.x > f.maxX) { f.x = f.maxX; f.dir = -1; }
+      f.y = f.baseY + Math.sin(f.t * 2.4) * 16;
+    } else {
+      f.x += f.dir * 42 * dt;
+      if (f.x < f.minX) { f.x = f.minX; f.dir = 1; }
+      if (f.x > f.maxX) { f.x = f.maxX; f.dir = -1; }
+    }
+
+    if (!overlaps(P, f)) return;
+
+    /* üstüne zıpladıysa düşman gider, oyuncu seker */
+    var fromAbove = P.vy > 60 && (P.y + P.h) - f.y < 24;
+    if (fromAbove) {
+      f.alive = false;
+      P.vy = -hero.jump * 0.72;
+      P.jumps = 1;
+      G.score += 15;
+      Sfx.stomp();
+      pop(f.x + f.w / 2, f.y - 4, "+15", "#2f6fe4");
+      EGStats.answer(true);
+    } else {
+      hurt("Dikkat!");
+    }
+  });
+
+  /* --- bayrak --- */
+  if (P.x + P.w > G.goal.x + 8 && P.y + P.h > G.goal.y - 10) { finishLevel(); return; }
+
+  /* --- uçuşan yazılar --- */
+  for (var p = G.pops.length - 1; p >= 0; p--) {
+    var po = G.pops[p];
+    po.y -= 32 * dt; po.life -= dt;
+    if (po.life <= 0) G.pops.splice(p, 1);
+  }
+}
+
+function circleHitsPlayer(c) {
+  var cx = Math.max(P.x, Math.min(c.x, P.x + P.w));
+  var cy = Math.max(P.y, Math.min(c.y, P.y + P.h));
+  var dx = c.x - cx, dy = c.y - cy;
+  return dx * dx + dy * dy < (c.r + 5) * (c.r + 5);
+}
+
+/* ============================================================
+   11) ÇİZİM
+   ============================================================ */
+function draw() {
+  var L = lvl();
+  ctx.save();
+
+  /* gökyüzü */
+  ctx.fillStyle = L.sky;
+  ctx.fillRect(0, 0, VIEW.w, H);
+
+  /* bulutlar (parallaks) */
+  ctx.fillStyle = "rgba(255,255,255,.85)";
+  G.clouds.forEach(function (c) {
+    var x = c.x - G.camX * c.s;
+    x = ((x % (L.len + 400)) + L.len + 400) % (L.len + 400);
+    if (x > VIEW.w + 60) return;
+    ctx.beginPath();
+    ctx.arc(x, c.y, c.r, 0, 7);
+    ctx.arc(x + c.r * 0.9, c.y + 4, c.r * 0.75, 0, 7);
+    ctx.arc(x - c.r * 0.9, c.y + 5, c.r * 0.7, 0, 7);
+    ctx.fill();
+  });
+
+  /* uzak tepeler */
+  ctx.fillStyle = L.hill;
+  ctx.beginPath();
+  ctx.moveTo(0, GY + 10);
+  for (var x = 0; x <= VIEW.w; x += 16) {
+    ctx.lineTo(x, GY - 34 - Math.sin((x + G.camX * 0.4) / 90) * 26);
+  }
+  ctx.lineTo(VIEW.w, GY + 10); ctx.closePath(); ctx.fill();
+
+  /* arka plan süsleri */
+  ctx.textAlign = "center"; ctx.textBaseline = "alphabetic";
+  G.props.forEach(function (p) {
+    var px = p.x - G.camX * 0.75;
+    if (px < -60 || px > VIEW.w + 60) return;
+    ctx.globalAlpha = 0.7;
+    ctx.font = Math.round(22 + p.s * 26) + "px serif";
+    ctx.fillText(p.e, px, GY - 2);
+    ctx.globalAlpha = 1;
+  });
+
+  /* dünya: kamerayı uygula */
+  ctx.translate(-Math.round(G.camX), 0);
+
+  /* zemin ve platformlar */
+  G.solids.forEach(function (s) {
+    if (s.x - G.camX > VIEW.w + 40 || s.x + s.w - G.camX < -40) return;
+    if (s.ground) {
+      ctx.fillStyle = L.dirt;
+      ctx.fillRect(s.x, s.y, s.w, s.h);
+      ctx.fillStyle = L.ground;
+      ctx.fillRect(s.x, s.y, s.w, 14);
+      ctx.fillStyle = "rgba(0,0,0,.18)";
+      ctx.fillRect(s.x, s.y, s.w, 3);
+    } else {
+      ctx.fillStyle = "#fff";
+      ctx.fillRect(s.x, s.y, s.w, s.h);
+      ctx.fillStyle = L.ground;
+      ctx.fillRect(s.x, s.y, s.w, 7);
+      ctx.lineWidth = 2.5; ctx.strokeStyle = "#111";
+      ctx.strokeRect(s.x + 1.25, s.y + 1.25, s.w - 2.5, s.h - 2.5);
+    }
+  });
+
+  /* toplanabilirler */
+  G.items.forEach(function (it) {
+    if (it.x - G.camX < -40 || it.x - G.camX > VIEW.w + 40) return;
+    var bob = Math.sin(it.t) * 3;
+    ctx.beginPath();
+    ctx.fillStyle = it.kind === "star" ? "rgba(255,210,63,.6)" : "rgba(255,255,255,.45)";
+    ctx.arc(it.x, it.y + bob, it.r + 5, 0, 7);
+    ctx.fill();
+    ctx.font = (it.kind === "star" ? 28 : 22) + "px serif";
+    ctx.fillText(it.kind === "star" ? "⭐" : "🍯", it.x, it.y + bob + 8);
+  });
+
+  /* düşmanlar */
+  G.foes.forEach(function (f) {
+    if (!f.alive) return;
+    if (f.x - G.camX < -50 || f.x - G.camX > VIEW.w + 50) return;
+    ctx.font = "26px serif";
+    if (f.type === "bee") {
+      ctx.fillText("🐝", f.x + f.w / 2, f.y + f.h);
+    } else {
+      ctx.fillText("🐛", f.x + f.w / 2, f.y + f.h + 2);
+    }
+  });
+
+  /* bayrak */
+  ctx.strokeStyle = "#111"; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.moveTo(G.goal.x, G.goal.y + 58); ctx.lineTo(G.goal.x, G.goal.y - 10); ctx.stroke();
+  ctx.font = "34px serif";
+  ctx.fillText("🚩", G.goal.x + 18, G.goal.y + 14);
+
+  drawHero();
+
+  /* uçuşan yazılar */
+  ctx.font = "bold 13px 'Space Grotesk', sans-serif";
+  G.pops.forEach(function (p) {
+    ctx.globalAlpha = Math.max(0, Math.min(1, p.life));
+    ctx.lineWidth = 3; ctx.strokeStyle = "#111";
+    ctx.strokeText(p.text, p.x, p.y);
+    ctx.fillStyle = p.c;
+    ctx.fillText(p.text, p.x, p.y);
+    ctx.globalAlpha = 1;
+  });
+
+  ctx.restore();
+  ctx.textAlign = "center";
+}
+
+/* Kahraman: basit şekillerden çizilen, pelerinli küçük bir süper çocuk.
+   Renkler/saç karaktere göre değişir, hareket koşu ritmiyle canlanır. */
+function drawHero() {
+  if (G.invuln > 0 && Math.floor(G.invuln * 12) % 2 === 0) return;   // çarpınca yanıp söner
+
+  var cx = P.x + P.w / 2;
+  var by = P.y + P.h;                       // ayak hizası
+  var moving = Math.abs(P.vx) > 12;
+  var swing = P.onGround ? (moving ? Math.sin(P.runT) * 7 : 0) : 5;
+
+  ctx.save();
+  ctx.translate(cx, by);
+  ctx.scale(P.face, 1);
+
+  /* gölge */
+  ctx.fillStyle = "rgba(0,0,0,.18)";
+  ctx.beginPath(); ctx.ellipse(0, 2, 13, 4, 0, 0, 7); ctx.fill();
+
+  /* pelerin (koşarken arkada dalgalanır) */
+  ctx.fillStyle = hero.cape;
+  ctx.strokeStyle = "#111"; ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(-4, -28);
+  ctx.quadraticCurveTo(-18 - (moving ? 8 : 2), -20, -12 - (moving ? 7 : 0), -4);
+  ctx.lineTo(-2, -12);
+  ctx.closePath();
+  ctx.fill(); ctx.stroke();
+
+  /* bacaklar */
+  ctx.strokeStyle = "#2b3a67"; ctx.lineWidth = 5; ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.moveTo(-3, -13); ctx.lineTo(-3 + swing, -1);
+  ctx.moveTo(3, -13); ctx.lineTo(3 - swing, -1);
+  ctx.stroke();
+
+  /* gövde */
+  ctx.fillStyle = hero.body;
+  ctx.strokeStyle = "#111"; ctx.lineWidth = 2;
+  ctx.beginPath();
+  if (hero.girl) {                 // elbise silueti
+    ctx.moveTo(-7, -30); ctx.lineTo(7, -30); ctx.lineTo(11, -12); ctx.lineTo(-11, -12);
+    ctx.closePath();
+  } else if (ctx.roundRect) {
+    ctx.roundRect(-8, -30, 16, 18, 4);
+  } else {
+    ctx.rect(-8, -30, 16, 18);
+  }
+  ctx.fill(); ctx.stroke();
+
+  /* göğüsteki yıldız */
+  ctx.fillStyle = "#fff";
+  ctx.font = "9px serif"; ctx.textAlign = "center";
+  ctx.fillText("★", 0, -19);
+
+  /* kollar */
+  ctx.strokeStyle = hero.skin; ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(-7, -27); ctx.lineTo(-10 - swing * 0.5, -17);
+  ctx.moveTo(7, -27); ctx.lineTo(10 + swing * 0.5, -17);
+  ctx.stroke();
+
+  /* kafa */
+  ctx.fillStyle = hero.skin; ctx.strokeStyle = "#111"; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(0, -37, 7.5, 0, 7); ctx.fill(); ctx.stroke();
+
+  /* saç */
+  ctx.fillStyle = hero.hair;
+  if (hero.girl) {
+    ctx.beginPath(); ctx.arc(0, -38.5, 8, Math.PI, 0); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(-7, -34, 3.4, 8, 0.2, 0, 7); ctx.fill();   // uzun saç
+    ctx.beginPath(); ctx.ellipse(7, -34, 3.4, 8, -0.2, 0, 7); ctx.fill();
+  } else {
+    ctx.beginPath(); ctx.arc(0, -38.5, 8, Math.PI, 0); ctx.fill();
+  }
+
+  /* yüz */
+  ctx.fillStyle = "#111";
+  ctx.beginPath(); ctx.arc(2.2, -37.4, 1.5, 0, 7); ctx.fill();
+  ctx.beginPath(); ctx.arc(-2.2, -37.4, 1.5, 0, 7); ctx.fill();
+  ctx.strokeStyle = "#111"; ctx.lineWidth = 1.4;
+  ctx.beginPath(); ctx.arc(0, -35.4, 2.6, 0.25, Math.PI - 0.25); ctx.stroke();
+
+  /* maske */
+  ctx.fillStyle = hero.cape;
+  ctx.globalAlpha = 0.75;
+  ctx.fillRect(-7.5, -40.4, 15, 3.4);
+  ctx.globalAlpha = 1;
+
+  ctx.restore();
+  ctx.textAlign = "center";
+}
+
+/* ============================================================
+   12) ANA DÖNGÜ
+   ============================================================ */
+var lastT = 0;
+function loop(now) {
+  requestAnimationFrame(loop);
+  var dt = (now - lastT) / 1000;
+  lastT = now;
+  if (!(dt > 0)) return;
+  if (dt > 0.05) dt = 0.05;
+  if (G.mode === "play") update(dt);
+  draw();
+}
+
+/* ============================================================
+   13) EKRAN GEÇİŞLERİ
+   ============================================================ */
+function startGame() {
+  Sfx.unlock();
+  G.level = 0; G.lives = hero.hearts; G.score = 0;
+  G.totalHoney = 0; G.totalStars = 0;
+  startLevel();
+}
+
+function startLevel() {
+  buildLevel();
+  var L = lvl();
+  $("introEmoji").textContent = L.emoji;
+  $("introTitle").textContent = L.name;
+  $("introText").textContent = L.intro;
+  G.mode = "intro";
+  showScreen("scrIntro");
+  EG.speak(L.name.replace("—", ",") + ". " + L.intro, "tr-TR");
+}
+
+function beginRun() {
+  hideScreens();
+  G.mode = "play";
+  lastT = performance.now();
+  if (!$("btnMusic").classList.contains("off")) Sfx.startMusic();
+  banner(lvl().emoji + " HADİ!");
+}
+
+function togglePause() {
+  if (G.mode === "play") { G.mode = "pause"; showScreen("scrPause"); Sfx.stopMusic(); }
+  else if (G.mode === "pause") {
+    G.mode = "play"; hideScreens(); lastT = performance.now();
+    if (!$("btnMusic").classList.contains("off")) Sfx.startMusic();
+  }
+}
+
+function finishLevel() {
+  G.mode = "levelend";
+  G.score += 100 + G.lives * 20;
+  Sfx.stopMusic();
+  Sfx.level();
+  EG.confetti(80);
+
+  var last = (G.level >= LEVELS.length - 1);
+  if (last) { finishGame(); return; }
+
+  $("lvTitle").textContent = "Bölüm tamam! 🎉";
+  $("lvText").textContent = "🍯 " + G.honey + " bal · ⭐ " + G.stars + "/3 yıldız · ❤️ " + G.lives + " kalp";
+  showScreen("scrLevel");
+  EG.speak("Harika! Bölümü bitirdin.", "tr-TR");
+}
+
+function nextLevel() {
+  if (G.level >= LEVELS.length - 1) { finishGame(); return; }   // son bölümden sonrası yok
+  G.level++;
+  startLevel();
+}
+
+function failGame() {
+  G.mode = "fail";
+  Sfx.stopMusic();
+  Sfx.over();
+  $("failText").textContent = "🍯 " + G.totalHoney + " bal ve ⭐ " + G.totalStars + " yıldız topladın. " + G.score + " puan!";
+  showScreen("scrFail");
+  saveRound();
+  EG.speak("Olsun, tekrar deneyelim!", "tr-TR");
+}
+
+function finishGame() {
+  G.mode = "done";
+  Sfx.stopMusic();
+  Sfx.level();
+  EG.confetti(150);
+  $("doneText").textContent = hero.name + " bütün bölümleri bitirdi! 🏆 " + G.score + " puan";
+  $("doneTiny").textContent = "🍯 " + G.totalHoney + " bal · ⭐ " + G.totalStars + " yıldız · ❤️ " + G.lives + " kalp kaldı";
+  showScreen("scrDone");
+  saveRound();
+  EG.speak("Tebrikler " + hero.name + "! Bütün bölümleri bitirdin!", "tr-TR");
+}
+
+/* ilerleme kaydı: sitenin ortak istatistik katmanı */
+function saveRound() {
+  EGStats.finishRound("kahraman", G.score, G.totalHoney + G.totalStars);
+}
+
+/* ============================================================
+   14) KARAKTER SEÇİMİ
+   ============================================================ */
+(function buildCharList() {
+  var box = $("charList");
+  CHARS.forEach(function (c, i) {
+    var b = document.createElement("button");
+    b.className = "sk-char" + (i === 0 ? " on" : "");
+    b.type = "button";
+    b.innerHTML = "<span class='e'>" + c.emoji + "</span><span class='n'>" + c.name +
+                  "</span><span class='p'>" + c.perk + "</span>";
+    b.addEventListener("click", function () {
+      hero = c;
+      G.lives = c.hearts;
+      Array.prototype.forEach.call(box.children, function (el) { el.classList.remove("on"); });
+      b.classList.add("on");
+      setHud();
+      Sfx.unlock();
+      $("charInfo").innerHTML = "<b>" + c.name + "</b> — " + c.perk + " " + c.emoji;
+      EG.speak(c.line, "tr-TR");
+      EG.react("good", c.name + " seçildi! " + c.perk + " 🦸");
+    });
+    box.appendChild(b);
+  });
+})();
+
+/* ============================================================
+   15) DÜĞMELER
+   ============================================================ */
+$("btnPlay").addEventListener("click", startGame);
+$("btnGo").addEventListener("click", beginRun);
+$("btnHow").addEventListener("click", function () { showScreen("scrHow"); });
+$("btnHowOk").addEventListener("click", function () { showScreen("scrMenu"); });
+$("btnPause").addEventListener("click", togglePause);
+$("btnResume").addEventListener("click", togglePause);
+$("btnQuit").addEventListener("click", function () { G.mode = "menu"; Sfx.stopMusic(); showScreen("scrMenu"); });
+$("btnNext").addEventListener("click", nextLevel);
+$("btnRetry").addEventListener("click", startGame);
+$("btnFailMenu").addEventListener("click", function () { G.mode = "menu"; showScreen("scrMenu"); });
+$("btnAgain").addEventListener("click", startGame);
+
+$("btnSfx").addEventListener("click", function () {
+  var off = this.classList.toggle("off");
+  Sfx.setSfx(!off);
+  this.textContent = off ? "🔇" : "🔊";
+});
+$("btnMusic").addEventListener("click", function () {
+  var off = this.classList.toggle("off");
+  Sfx.setMusic(!off);
+  this.textContent = off ? "🎶" : "🎵";
+});
+
+/* sekme arkaya alınırsa oyunu durdur */
+document.addEventListener("visibilitychange", function () {
+  if (document.hidden && G.mode === "play") togglePause();
+});
+
+/* ============================================================
+   16) ÖLÇEKLEME — her ekranda net görüntü
+   ============================================================ */
+function resize() {
+  VIEW.w = viewWidth();
+  $("stage").style.aspectRatio = VIEW.w + " / " + H;
+
+  var rect = cv.getBoundingClientRect();
+  var dpr = Math.min(2, window.devicePixelRatio || 1);
+  cv.width = Math.max(1, Math.round(rect.width * dpr));
+  cv.height = Math.max(1, Math.round(rect.height * dpr));
+  ctx.setTransform(cv.width / VIEW.w, 0, 0, cv.height / H, 0, 0);
+  ctx.textAlign = "center";
+}
+window.addEventListener("resize", resize);
+window.addEventListener("orientationchange", function () { setTimeout(resize, 120); });
+resize();
+
+/* Adres satırına ?debug=1 eklenirse oyun durumu dışarıdan okunabilir.
+   (Sadece test için; normal oyunda hiçbir şey değişmez.) */
+if (/[?&]debug=1/.test(location.search)) window.SK = { G: G, P: P, chars: CHARS, lvls: LEVELS };
+
+G.level = 0;
+buildLevel();
+G.lives = hero.hearts;
+setHud();
+showScreen("scrMenu");
+EG.react("idle", "Kahramanını seç ve başla! 🦸");
+requestAnimationFrame(loop);
+
+})();
+</script>
+</body>
+</html>

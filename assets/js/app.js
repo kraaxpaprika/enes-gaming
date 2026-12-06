@@ -71,15 +71,139 @@
     win: function () { Sound.init(); [523, 659, 784, 1047].forEach(function (f, i) { tone(f, i * 0.11, 0.22); }); }
   };
 
-  /* ---------- speech ---------- */
+  /* ---------- speech ----------
+     Default language is Turkish. Pass "en-US" only where the game is
+     teaching English (Word Safari, country / capital names).        */
+  var DEFAULT_LANG = "tr-TR";
+  var voicesReady = false;
+
+  function loadVoices() {
+    if (!("speechSynthesis" in window)) return [];
+    var v = speechSynthesis.getVoices() || [];
+    if (v.length) voicesReady = true;
+    return v;
+  }
+
+  if ("speechSynthesis" in window) {
+    loadVoices();
+    if (typeof speechSynthesis.onvoiceschanged !== "undefined") {
+      speechSynthesis.addEventListener("voiceschanged", loadVoices);
+    }
+  }
+
+  /* İyi bilinen Türkiye Türkçesi sesleri — önce bunlar denenir.
+     (Windows: Tolga/Emel, Chrome: Google Türkçe, Apple: Yelda/Cem) */
+  var TR_PREFERRED = ["google türkçe", "google turkce", "tolga", "emel", "yelda", "cem",
+                      "filiz", "seda", "aylin", "türkçe", "turkish"];
+
+  function normLang(v) { return ((v && v.lang) || "").toLowerCase().replace("_", "-"); }
+
+  /* Bir ses gerçekten Türkiye Türkçesi mi?
+     Sadece dil etiketi "tr" olanları kabul ediyoruz; İngilizce bir sesin
+     Türkçe metni okuması (İngiliz aksanlı Türkçe) böylece engelleniyor. */
+  function isTurkish(v) {
+    var l = normLang(v);
+    return l === "tr" || l.indexOf("tr-") === 0;
+  }
+
+  function scoreTurkish(v) {
+    var s = 0;
+    if (normLang(v) === "tr-tr") s += 100;          // tam Türkiye Türkçesi
+    var name = (v.name || "").toLowerCase();
+    for (var i = 0; i < TR_PREFERRED.length; i++) {
+      if (name.indexOf(TR_PREFERRED[i]) !== -1) { s += 50 - i; break; }
+    }
+    if (v.localService) s += 5;                     // cihazdaki ses daha hızlı başlar
+    if (v.default) s += 2;
+    return s;
+  }
+
+  /* Dil etiketine uyan en iyi ses. Türkçe için SADECE Türkçe sesler
+     döner; yoksa null döner ve hiç konuşmayız (yanlış aksanla okumayız). */
+  function pickVoice(lang) {
+    var voices = loadVoices();
+    if (!voices.length) return null;
+    var tag = (lang || DEFAULT_LANG).toLowerCase();
+
+    if (tag.indexOf("tr") === 0) {
+      var trVoices = voices.filter(isTurkish);
+      if (!trVoices.length) return null;
+      trVoices.sort(function (a, b) { return scoreTurkish(b) - scoreTurkish(a); });
+      return trVoices[0];
+    }
+
+    var base = tag.split("-")[0];
+    var exact = null, sameLang = null;
+    voices.forEach(function (v) {
+      var vl = normLang(v);
+      if (!exact && vl === tag) exact = v;
+      if (!sameLang && vl.split("-")[0] === base) sameLang = v;
+    });
+    return exact || sameLang;
+  }
+
+  /* Türkçe ses hiç yoksa bir kez, kibarca haber ver. */
+  var warnedNoTr = false;
+  function warnNoTurkishVoice() {
+    if (warnedNoTr) return;
+    warnedNoTr = true;
+    try { console.warn("Bu cihazda Türkçe konuşma sesi yüklü değil; seslendirme kapatıldı."); } catch (e) {}
+    var bar = document.createElement("div");
+    bar.setAttribute("role", "status");
+    bar.style.cssText = "position:fixed;left:10px;right:10px;bottom:10px;z-index:9999;" +
+      "background:#ffd23f;border:3px solid #111;box-shadow:4px 4px 0 #111;padding:10px 12px;" +
+      "font:700 13px 'Space Grotesk',system-ui,sans-serif;color:#111;cursor:pointer";
+    bar.textContent = "🔇 Bu cihazda Türkçe konuşma sesi yok, bu yüzden sesli okuma kapalı. " +
+      "Windows: Ayarlar → Saat ve Dil → Konuşma → Ses ekle → Türkçe. (Kapatmak için dokun)";
+    bar.addEventListener("click", function () { bar.remove(); });
+    (document.body || document.documentElement).appendChild(bar);
+    setTimeout(function () { if (bar.parentNode) bar.remove(); }, 12000);
+  }
+
+  function say(text, lang, voice) {
+    var u = new SpeechSynthesisUtterance(String(text));
+    u.lang = voice ? voice.lang : lang;
+    u.voice = voice || null;
+    u.rate = 0.85;
+    u.pitch = 1;
+    speechSynthesis.cancel();
+    speechSynthesis.speak(u);
+  }
+
   function speak(text, lang) {
-    if (!("speechSynthesis" in window)) return;
+    if (!("speechSynthesis" in window) || !text) return;
     try {
-      var u = new SpeechSynthesisUtterance(text);
-      u.lang = lang || "en-US"; u.rate = 0.85;
-      speechSynthesis.cancel();
-      speechSynthesis.speak(u);
+      var useLang = lang || DEFAULT_LANG;
+      var turkish = useLang.toLowerCase().indexOf("tr") === 0;
+      var v = pickVoice(useLang);
+
+      if (v) { say(text, useLang, v); return; }
+
+      /* Ses listesi bazı tarayıcılarda ilk çağrıdan sonra doluyor:
+         kısa bir süre sonra bir daha dene. */
+      if (!voicesReady) {
+        setTimeout(function () {
+          var late = pickVoice(useLang);
+          if (late) say(text, useLang, late);
+          else if (turkish) warnNoTurkishVoice();
+        }, 400);
+        return;
+      }
+
+      /* Türkçe ses yoksa sessiz kal — İngilizce sesle Türkçe okutmuyoruz. */
+      if (turkish) { warnNoTurkishVoice(); return; }
+      say(text, useLang, null);
     } catch (e) { /* ignore */ }
+  }
+
+  /* Hangi sesin kullanıldığını görmek için: EG.voiceInfo() */
+  function voiceInfo() {
+    var v = pickVoice(DEFAULT_LANG);
+    return {
+      turkishVoice: v ? v.name + " (" + v.lang + ")" : null,
+      allTurkish: loadVoices().filter(isTurkish).map(function (x) { return x.name + " (" + x.lang + ")"; }),
+      total: loadVoices().length
+    };
   }
 
   /* ---------- best score shortcut (kept for compatibility) ---------- */
@@ -224,7 +348,7 @@
 
   window.EG = {
     cfg: CFG, Auth: Auth, Players: Players, Sound: Sound, Scores: Scores,
-    speak: speak, shuffle: shuffle, pickSome: pickSome,
+    speak: speak, voiceInfo: voiceInfo, shuffle: shuffle, pickSome: pickSome,
     buildTopbar: buildTopbar, react: react, setLines: setLines,
     confetti: confetti, startTimer: startTimer
   };
