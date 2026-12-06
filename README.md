@@ -15,6 +15,7 @@ Pure static HTML/CSS/JS — no build step, no framework, no server.
 | 🔤 **Kelime Tamamlama** (TR) | Fill the missing letters of a Turkish word by drag & drop |
 | 🌟 **Proje Çocuk** (TR) | A one-file endless runner: run, jump, collect — a gentle satire of over-scheduled childhood |
 | ⚽ **Futbol Kulüpleri** (TR) | Guess the football club from its crest — Süper Lig, Premier League, Serie A, La Liga |
+| 🦸 **Süper Kahramanlar** (TR) | A 2D platformer: five heroes (Enes, Fatih Mert, Arif, Zehra Nisa, Suat Alp), three levels, honey and stars |
 | 📊 **My Progress** | Scores, play time, streaks, badges, history, and the per-player table |
 
 ## Players
@@ -69,6 +70,29 @@ working.
 
 If a real account system with cross-device sync is ever wanted, this is the layer to replace:
 every game only talks to `EGStats`.
+
+
+## Turkish speech
+
+Turkish narration never uses an English voice. `EG.speak(text, "tr-TR")` plays a
+pre-recorded clip from `assets/audio/tr/` (generated with real Türkiye Türkçesi
+neural voices — Emel for narration, Ahmet for the boy heroes), so every device
+sounds the same even with no Turkish voice installed. Leading and trailing
+silence is trimmed in the browser, and numbers are chained from parts
+("bin · dokuz yüz · doksan sekiz").
+
+If a phrase has no clip, the site falls back to an installed `tr` voice; if
+there is none it stays silent and shows a one-time note instead of reading
+Turkish with an English accent. English-teaching games keep `en-US`.
+
+Regenerate or extend the clips after changing any Turkish text:
+
+```bash
+pip install edge-tts
+python tools/make_tr_audio.py .
+```
+
+Existing files are kept, so only new phrases are fetched.
 
 ## Maps
 

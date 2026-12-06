@@ -160,6 +160,143 @@
     setTimeout(function () { if (bar.parentNode) bar.remove(); }, 12000);
   }
 
+  /* ---------- hazır Türkçe ses dosyaları ----------
+     assets/audio/tr/ içindeki kayıtlar gerçek bir Türkiye Türkçesi sesiyle
+     (Microsoft Emel / Ahmet) üretildi. Cihazda Türkçe ses yüklü olmasa bile
+     oyunlar doğru aksanla konuşur. Yeni kayıt üretmek için:
+     tools/make_tr_audio.py                                                */
+  var CLIP_DIR = "assets/audio/tr/";
+  var clips = null;          // { "anahtar": "dosya.mp3" }
+  var clipsPromise = null;
+  var player = { audio: null, queue: [], token: 0, sources: [] };
+
+  function trKey(text) {
+    return String(text).replace(/İ/g, "i").replace(/I/g, "ı")
+      .toLowerCase().replace(/\s+/g, " ").trim();
+  }
+
+  function loadClips() {
+    if (clipsPromise) return clipsPromise;
+    clipsPromise = fetch(CLIP_DIR + "manifest.json", { cache: "force-cache" })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) { clips = (d && d.clips) || {}; return clips; })
+      .catch(function () { clips = {}; return clips; });
+    return clipsPromise;
+  }
+  if (typeof fetch === "function") loadClips();
+
+  function stopClips() {
+    player.token++;
+    player.queue = [];
+    if (player.audio) { try { player.audio.pause(); } catch (e) {} player.audio = null; }
+    player.sources.forEach(function (s) { try { s.stop(); } catch (e) {} });
+    player.sources = [];
+  }
+
+  /* Kayıtların başında/sonunda ~1,5 sn sessizlik var (TTS dolgusu).
+     Sesi çözüp sessiz kısımları atlıyoruz: hem çabuk başlıyor hem de
+     sayı parçaları ("bin · dokuz yüz · doksan sekiz") kesintisiz akıyor. */
+  var bufCache = {};
+
+  function clipCtx() {
+    if (!actx) { var AC = window.AudioContext || window.webkitAudioContext; if (AC) actx = new AC(); }
+    if (actx && actx.state === "suspended") actx.resume();
+    return actx;
+  }
+
+  function trimmed(buffer) {
+    var data = buffer.getChannelData(0);
+    var peak = 0, i;
+    for (i = 0; i < data.length; i += 16) { var a = Math.abs(data[i]); if (a > peak) peak = a; }
+    var thr = Math.max(0.01, peak * 0.06);
+    var first = 0, last = data.length - 1;
+    for (i = 0; i < data.length; i += 8) { if (Math.abs(data[i]) > thr) { first = i; break; } }
+    for (i = data.length - 1; i > first; i -= 8) { if (Math.abs(data[i]) > thr) { last = i; break; } }
+    var pad = Math.round(buffer.sampleRate * 0.04);
+    var start = Math.max(0, first - pad) / buffer.sampleRate;
+    var end = Math.min(data.length - 1, last + pad) / buffer.sampleRate;
+    return { buffer: buffer, start: start, dur: Math.max(0.12, end - start) };
+  }
+
+  function getClip(file) {
+    if (bufCache[file]) return bufCache[file];
+    var ctx = clipCtx();
+    if (!ctx) return (bufCache[file] = Promise.reject());
+    bufCache[file] = fetch(CLIP_DIR + file)
+      .then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); })
+      .then(function (ab) {
+        return new Promise(function (res, rej) {
+          var p = ctx.decodeAudioData(ab, res, rej);
+          if (p && p.then) p.then(res, rej);
+        });
+      })
+      .then(trimmed);
+    return bufCache[file];
+  }
+
+  /* basit yedek: Web Audio yoksa <audio> ile sırayla çal */
+  function playClipsSimple(files, token) {
+    var i = 0;
+    function next() {
+      if (token !== player.token || i >= files.length) { player.audio = null; return; }
+      var a = new Audio(CLIP_DIR + files[i++]);
+      player.audio = a;
+      a.addEventListener("ended", next);
+      a.addEventListener("error", next);
+      a.play().catch(function () {});
+    }
+    next();
+  }
+
+  /* kayıtları sırayla çal (sayılar birkaç parçadan oluşabilir) */
+  function playClips(files) {
+    stopClips();
+    var my = player.token;
+    var ctx = clipCtx();
+    if (!ctx) { playClipsSimple(files, my); return true; }
+
+    Promise.all(files.map(getClip)).then(function (parts) {
+      if (my !== player.token) return;
+      var at = ctx.currentTime + 0.04;
+      parts.forEach(function (p) {
+        var src = ctx.createBufferSource();
+        src.buffer = p.buffer;
+        src.connect(ctx.destination);
+        src.start(at, p.start, p.dur);
+        player.sources.push(src);
+        at += p.dur - 0.02;            // parçalar arasında minik bir bindirme
+      });
+    }).catch(function () { playClipsSimple(files, my); });
+    return true;
+  }
+
+  /* "123" -> ["num:100","num:23"] : Türkçe sayı parçaları */
+  function numberClips(text) {
+    var t = String(text).trim();
+    if (!/^\d{1,4}$/.test(t)) return null;
+    var n = parseInt(t, 10);
+    if (n > 1999) return null;
+    var parts = [];
+    if (n >= 1000) { parts.push(1000); n -= 1000; }
+    if (n >= 100) { var h = Math.floor(n / 100); parts.push(h * 100); n -= h * 100; }
+    if (n > 0 || !parts.length) parts.push(n);
+    var files = [];
+    for (var i = 0; i < parts.length; i++) {
+      var f = clips["num:" + parts[i]];
+      if (!f) return null;
+      files.push(f);
+    }
+    return files;
+  }
+
+  /* bu metin için hazır kayıt var mı? */
+  function clipsFor(text) {
+    if (!clips) return null;
+    var direct = clips[trKey(text)];
+    if (direct) return [direct];
+    return numberClips(text);
+  }
+
   function say(text, lang, voice) {
     var u = new SpeechSynthesisUtterance(String(text));
     u.lang = voice ? voice.lang : lang;
@@ -171,12 +308,26 @@
   }
 
   function speak(text, lang) {
-    if (!("speechSynthesis" in window) || !text) return;
+    if (!text) return;
     try {
-      var useLang = lang || DEFAULT_LANG;
+      var useLang = (lang || DEFAULT_LANG);
       var turkish = useLang.toLowerCase().indexOf("tr") === 0;
-      var v = pickVoice(useLang);
 
+      /* 1) Türkçe için önce hazır kayıt: her cihazda aynı Türk aksanı */
+      if (turkish) {
+        if (!clips && clipsPromise) {                 // liste henüz gelmediyse bekle
+          clipsPromise.then(function () { speak(text, lang); });
+          return;
+        }
+        var files = clipsFor(text);
+        if (files) { if ("speechSynthesis" in window) speechSynthesis.cancel(); playClips(files); return; }
+      }
+
+      if (!("speechSynthesis" in window)) { if (turkish) warnNoTurkishVoice(); return; }
+      stopClips();
+
+      /* 2) kayıt yoksa cihazdaki gerçek Türkçe ses */
+      var v = pickVoice(useLang);
       if (v) { say(text, useLang, v); return; }
 
       /* Ses listesi bazı tarayıcılarda ilk çağrıdan sonra doluyor:
@@ -200,6 +351,7 @@
   function voiceInfo() {
     var v = pickVoice(DEFAULT_LANG);
     return {
+      clips: clips ? Object.keys(clips).length : "yükleniyor",
       turkishVoice: v ? v.name + " (" + v.lang + ")" : null,
       allTurkish: loadVoices().filter(isTurkish).map(function (x) { return x.name + " (" + x.lang + ")"; }),
       total: loadVoices().length
