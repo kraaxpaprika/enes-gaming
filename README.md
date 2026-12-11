@@ -16,7 +16,7 @@ Pure static HTML/CSS/JS — no build step, no framework, no server.
 | 🌟 **Proje Çocuk** (TR) | A one-file endless runner: run, jump, collect — a gentle satire of over-scheduled childhood |
 | ⚽ **Futbol Kulüpleri** (TR) | Guess the football club from its crest — Süper Lig, Premier League, Serie A, La Liga |
 | 🦸 **Süper Kahramanlar** (TR) | A 2D platformer: five heroes (Enes, Fatih Mert, Arif, Zehra Nisa, Suat Alp), three levels, honey and stars |
-| 🏎️ **Araba Yarışı** (TR) | A top-down race between Enes and Fatih Mert (their photos drive the cars): ◀ ▶ and a horn, 1 player vs computer or 2 players on one screen. No obstacles — boost pads, turbo, stars and mystery boxes that give the trailing car one of ten random powers; cars bump each other off the road and grass slows you down |
+| 🏎️ **Araba Yarışı** (TR) | A top-down race between Enes and Fatih Mert (their photos drive the cars): ◀ ▶ and a horn, 1 player vs computer or 2 players on one screen. No obstacles — boost pads, turbo, stars and mystery boxes that give the trailing car one of ten random powers; cars bump each other off the road and grass slows you down. A commentator calls out the leader with real Turkish voice clips (Enes is "Lamin Yamal", Fatih Mert is "Max Verstappen") |
 | 📊 **My Progress** | Scores, play time, streaks, badges, history, and the per-player table |
 
 ## Players

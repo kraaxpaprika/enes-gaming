@@ -74,6 +74,21 @@ add("Başla!")
 add("Enes kazandı!")
 add("Fatih Mert kazandı!")
 
+# Spiker: öndekini takma adıyla anons eder. Cümleler araba-yarisi.html
+# içindeki SPIKER ile birebir aynı olmalı ({n} = takma ad).
+SPIKER_NICKS = ["Lamin Yamal", "Max Verstappen"]
+SPIKER_LINES = [
+    "{n} öne geçti!", "Ve {n} liderliği alıyor!", "İnanılmaz! {n} şimdi önde!",
+    "{n} önde gidiyor!", "{n} hâlâ önde!", "{n} çok hızlı!",
+    "{n} süper güç aldı!", "{n} turboya bastı!", "{n} kazandı! Şampiyon!",
+]
+for nick in SPIKER_NICKS:
+    for line in SPIKER_LINES:
+        add(line.format(n=nick), VOICE_M)
+for line in ["Yarış başladı!", "Başa baş gidiyorlar!", "Çok çekişmeli bir yarış!",
+             "Çarpışma! Ne yarış ama!", "Son düzlüğe girdik!"]:
+    add(line, VOICE_M)
+
 # --- Türkiye İlleri ----------------------------------------------------
 geo = json.loads(read("assets", "geo", "turkey.json"))
 provinces = [f["n"] for f in geo["features"]]

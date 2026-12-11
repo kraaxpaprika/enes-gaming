@@ -219,8 +219,8 @@ var $ = function (id) { return document.getElementById(id); };
    1) YARIŞMACILAR VE YOLLAR
    ============================================================ */
 var RACERS = [
-  { id: "enes",  name: "ENES",       say: "Enes",       img: "assets/img/yaris/enes.png",  body: "#2f6fe4", trim: "#ffd23f" },
-  { id: "fatih", name: "FATİH MERT", say: "Fatih Mert", img: "assets/img/yaris/fatih.png", body: "#ff7a2f", trim: "#ffffff" }
+  { id: "enes",  name: "ENES",       say: "Enes",       nick: "Lamin Yamal",    img: "assets/img/yaris/enes.png",  body: "#2f6fe4", trim: "#ffd23f" },
+  { id: "fatih", name: "FATİH MERT", say: "Fatih Mert", nick: "Max Verstappen", img: "assets/img/yaris/fatih.png", body: "#ff7a2f", trim: "#ffffff" }
 ];
 RACERS.forEach(function (r) { r.pic = new Image(); r.pic.src = r.img; });
 
@@ -402,10 +402,55 @@ function newRace() {
   }
   S.cars.forEach(function (c) { c.max = T.speed; });
   S.fx = []; S.cam = 0; S.firstDone = null; S.raceT = 0; S.endT = 0; S.banner = null; S.shake = 0;
+  spkReset();
   S.state = "count"; S.countT = 3.6; S.lastCount = 4;
   setupPad();
   show(null);
   Sfx.unlock();
+}
+
+/* ============================================================
+   4b) SPİKER — öndekini takma adıyla anons eder.
+   Sesler tools/make_tr_audio.py ile üretilen gerçek kayıtlar; cümleler
+   oradaki SPIKER_LINES ile birebir aynı olmalı.
+   ============================================================ */
+var SPIKER = {
+  lead:    ["{n} öne geçti!", "Ve {n} liderliği alıyor!", "İnanılmaz! {n} şimdi önde!"],
+  leading: ["{n} önde gidiyor!", "{n} hâlâ önde!", "{n} çok hızlı!"],
+  close:   ["Başa baş gidiyorlar!", "Çok çekişmeli bir yarış!"],
+  power:   ["{n} süper güç aldı!"],
+  turbo:   ["{n} turboya bastı!"],
+  bump:    ["Çarpışma! Ne yarış ama!"],
+  final:   ["Son düzlüğe girdik!"],
+  win:     ["{n} kazandı! Şampiyon!"],
+  start:   ["Yarış başladı!"]
+};
+var Spk = { busy: 0, leader: null, leadT: 0, idleT: 0, finalSaid: false, cap: null };
+function spkReset() { Spk.busy = 0; Spk.leader = null; Spk.leadT = 0; Spk.idleT = 0; Spk.finalSaid = false; Spk.cap = null; }
+/* prio: 0 boşsa söyle · 1 önemli · 2 her zaman (önceki cümleyi keser) */
+function spk(kind, car, prio) {
+  if (!Sfx.isOn()) return;
+  if (S.t < Spk.busy && prio < 2) return;
+  var list = SPIKER[kind], line = list[Math.floor(Math.random() * list.length)];
+  var text = car ? line.replace("{n}", car.r.nick) : line;
+  EG.speak(text, "tr-TR");
+  Spk.busy = S.t + 2.9; Spk.idleT = 0;
+  Spk.cap = { text: text, t: 0 };
+}
+function spkUpdate(dt) {
+  var a = S.cars[0], b = S.cars[1], T = TRACKS[S.track];
+  if (!a || !b || S.firstDone) return;
+  var lead = a.dist > b.dist ? a : b, gap = Math.abs(a.dist - b.dist);
+  Spk.leadT += dt; Spk.idleT += dt;
+  if (gap > 45 && lead !== Spk.leader && Spk.leadT > 1.5) {       // liderlik değişti
+    var first = Spk.leader === null;
+    Spk.leader = lead; Spk.leadT = 0;
+    spk(first ? "leading" : "lead", lead, first ? 0 : 1);
+  } else if (!Spk.finalSaid && lead.dist > T.len * 0.9) {
+    Spk.finalSaid = true; spk("final", null, 1);
+  } else if (Spk.idleT > 9) {                                     // bir süredir sessizse
+    if (gap < 70) spk("close", null, 0); else spk("leading", lead, 0);
+  }
 }
 
 /* ============================================================
@@ -435,6 +480,7 @@ function givePower(c, other) {
   p.go(c, other);
   S.banner = { text: p.icon + " " + p.name + "!", who: c, t: 0 };
   Sfx.power();
+  spk("power", c, 0);
 }
 
 function starRain(c) {
@@ -600,6 +646,7 @@ function update(dt) {
     if (n !== S.lastCount && n >= 1 && n <= 3) { S.lastCount = n; Sfx.count(); EG.speak(String(n), "tr-TR"); }
     if (S.countT <= 0.6 && S.lastCount !== 0) {
       S.lastCount = 0; S.state = "race"; Sfx.go(); Sfx.engineOn(); EG.speak("Başla!", "tr-TR");
+      Spk.busy = S.t + 1.2; Spk.idleT = 5;
     }
   }
   var T = TRACKS[S.track], racing = S.state === "race";
@@ -645,13 +692,14 @@ function update(dt) {
         if (!S.firstDone) {
           S.firstDone = c; S.endT = 0;
           Sfx.win(); EG.confetti && EG.confetti(90);
-          EG.speak(c.r.say + " kazandı!", "tr-TR");
+          spk("win", c, 2);
         }
       }
     }
   });
 
-  if (racing && S.cars.length === 2) carBump(S.cars[0], S.cars[1]);
+  if (racing && S.cars.length === 2) { carBump(S.cars[0], S.cars[1]); spkUpdate(dt); }
+  if (Spk.cap) { Spk.cap.t += dt; if (Spk.cap.t > 2.8) Spk.cap = null; }
 
   if (S.firstDone && S.state === "race") {
     S.endT += dt;
@@ -699,6 +747,7 @@ function carBump(a, b) {
   a.bumpCool = b.bumpCool = 0.7;
   hitter.bumps++;
   Sfx.bump(); S.shake = 0.3;
+  if (Math.random() < 0.5) spk("bump", null, 0);
   pop((a.x + b.x) / 2, screenY((a.dist + b.dist) / 2) - 34, "BAM! 💥", "#ff6b6b");
 }
 
@@ -719,6 +768,7 @@ function collide(c, other) {
       o.hit[c.r.id] = true;
       c.boost = 2.4; c.boostMul = Math.max(c.boostMul, 2.4); c.slow = 0;
       Sfx.turbo(); S.shake = 0.25; pop(c.x, sy, "TURBO!! 🚀", "#ff8a3d");
+      if (Math.random() < 0.5) spk("turbo", c, 0);
     } else if (o.type === "star" && !o.taken) {
       o.taken = true; c.stars++;
       Sfx.star(); pop(c.x, sy, "+⭐", "#fff");
@@ -1035,6 +1085,16 @@ function drawHud() {
     ctx.font = (tall ? 24 : 30) + "px 'Archivo Black', sans-serif"; ctx.textAlign = "center";
     ctx.lineWidth = 6; ctx.strokeStyle = "#111"; ctx.fillStyle = "#ffd23f";
     ctx.strokeText(t, W / 2, H * 0.3); ctx.fillText(t, W / 2, H * 0.3);
+  }
+
+  // spiker altyazısı (üst orta)
+  if (Spk.cap) {
+    ctx.globalAlpha = Spk.cap.t > 2.4 ? Math.max(0, 1 - (Spk.cap.t - 2.4) / 0.4) : 1;
+    ctx.font = "bold " + (tall ? 13 : 16) + "px 'Space Grotesk', sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    var ct = "🎙️ " + Spk.cap.text, cw = ctx.measureText(ct).width + 22, cy = tall ? 62 : 24;
+    rr(W / 2 - cw / 2, cy - 15, cw, 30, 15); ctx.fillStyle = "rgba(17,17,17,.82)"; ctx.fill();
+    ctx.fillStyle = "#fff"; ctx.fillText(ct, W / 2, cy + 1);
+    ctx.globalAlpha = 1;
   }
 
   // özel güç afişi
