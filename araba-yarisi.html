@@ -22,6 +22,13 @@
   touch-action: none; user-select: none; -webkit-user-select: none;
 }
 .yr-stage.tall { aspect-ratio: 9 / 14; max-width: 480px; max-height: 80vh; }
+/* bilgisayarda: sayfada da ekran boyu kadar büyük */
+@media (pointer: fine) and (min-width: 900px) {
+  .yr-stage { max-width: none; aspect-ratio: auto; height: calc(100vh - 150px); min-height: 420px; max-height: none; }
+}
+/* tam ekran: bütün ekranı kaplar */
+.yr-stage:fullscreen { width: 100vw; height: 100vh; max-width: none; max-height: none; aspect-ratio: auto; border: 0; box-shadow: none; }
+.yr-stage:-webkit-full-screen { width: 100vw; height: 100vh; max-width: none; max-height: none; border: 0; }
 .yr-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 
 /* sağ üst küçük düğmeler */
@@ -110,6 +117,7 @@
     <div class="yr-tools">
       <button id="btnPause" title="Duraklat">⏸</button>
       <button id="btnSfx" title="Ses">🔊</button>
+      <button id="btnFull" title="Tam ekran">⛶</button>
     </div>
 
     <!-- dokunmatik kumanda -->
@@ -224,7 +232,9 @@ function resize() {
   tall = isTall();
   stage.classList.toggle("tall", tall);
   var r = stage.getBoundingClientRect();
-  H = tall ? 560 : 360;
+  /* Büyük ekranda mantıksal yüksekliği artırıyoruz: araba aynı boyda
+     kalır ama yolun çok daha uzağı görünür. */
+  H = tall ? 560 : Math.round(Math.max(360, Math.min(700, r.height / 1.45)));
   W = Math.max(300, Math.round(H * r.width / Math.max(1, r.height)));
   var dpr = Math.min(window.devicePixelRatio || 1, 2);
   cv.width = Math.round(r.width * dpr);
@@ -232,6 +242,21 @@ function resize() {
   ctx.setTransform(cv.width / W, 0, 0, cv.height / H, 0, 0);
 }
 window.addEventListener("resize", resize);
+document.addEventListener("fullscreenchange", function () { setTimeout(resize, 50); syncFullBtn(); });
+document.addEventListener("webkitfullscreenchange", function () { setTimeout(resize, 50); syncFullBtn(); });
+
+function isFull() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }
+function goFull() {
+  if (isFull()) return;
+  var f = stage.requestFullscreen || stage.webkitRequestFullscreen;
+  if (f) { try { var p = f.call(stage); if (p && p.catch) p.catch(function () {}); } catch (e) {} }
+}
+function exitFull() {
+  var f = document.exitFullscreen || document.webkitExitFullscreen;
+  if (f && isFull()) { try { var p = f.call(document); if (p && p.catch) p.catch(function () {}); } catch (e) {} }
+}
+function syncFullBtn() { var b = $("btnFull"); if (b) b.textContent = isFull() ? "🗗" : "⛶"; }
+$("btnFull").onclick = function () { if (isFull()) exitFull(); else goFull(); };
 window.addEventListener("orientationchange", function () { setTimeout(resize, 200); });
 
 function roadL() { return Math.round(W / 2 - ROAD_W / 2); }
@@ -552,7 +577,7 @@ function collide(c) {
 /* ============================================================
    7) ÇİZİM
    ============================================================ */
-function baseY() { return S.mode === 1 ? H - (tall ? 175 : 100) : H * 0.6; }
+function baseY() { return S.mode === 1 ? H - (tall ? 175 : 100) : H * (tall ? 0.6 : 0.66); }
 function screenY(d) { return baseY() - (d - S.cam); }
 
 function rr(x, y, w, h, r) {
@@ -889,7 +914,10 @@ function finish() {
 }
 $("btnAgain").onclick = newRace;
 $("btnMenu").onclick = toMenu;
-$("btnPlay").onclick = newRace;
+$("btnPlay").onclick = function () {
+  if (window.matchMedia("(pointer: fine)").matches) goFull();   // bilgisayarda bütün ekran
+  setTimeout(newRace, isFull() ? 0 : 120);
+};
 
 /* menü seçimleri */
 function renderMenu() {
