@@ -175,9 +175,13 @@
       .toLowerCase().replace(/\s+/g, " ").trim();
   }
 
-  function loadClips() {
-    if (clipsPromise) return clipsPromise;
-    clipsPromise = fetch(CLIP_DIR + "manifest.json", { cache: "force-cache" })
+  /* "no-cache": tarayıcı her açılışta listenin değişip değişmediğini sorar
+     (değişmediyse küçük bir 304 cevabı gelir). Eskiden "force-cache" idi ve
+     yeni eklenen kayıtlar, eski liste önbellekte kaldığı için hiç çalmıyordu. */
+  var clipsRefreshed = false;
+  function loadClips(fresh) {
+    if (clipsPromise && !fresh) return clipsPromise;
+    clipsPromise = fetch(CLIP_DIR + "manifest.json", { cache: fresh ? "reload" : "no-cache" })
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (d) { clips = (d && d.clips) || {}; return clips; })
       .catch(function () { clips = {}; return clips; });
@@ -321,6 +325,12 @@
         }
         var files = clipsFor(text);
         if (files) { if ("speechSynthesis" in window) speechSynthesis.cancel(); playClips(files); return; }
+        /* listede yoksa: belki liste eski kaldı — bir kez tazeleyip tekrar dene */
+        if (!clipsRefreshed && typeof fetch === "function") {
+          clipsRefreshed = true;
+          loadClips(true).then(function () { speak(text, lang); });
+          return;
+        }
       }
 
       if (!("speechSynthesis" in window)) { if (turkish) warnNoTurkishVoice(); return; }
