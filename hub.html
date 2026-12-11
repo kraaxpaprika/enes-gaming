@@ -76,6 +76,14 @@
       <div class="mini-stats">Rekor <b id="best-kahraman">0</b> · <b id="plays-kahraman">0</b> oyun · <b id="time-kahraman">0s</b></div>
     </a>
 
+    <a class="game-card c-yaris" href="araba-yarisi.html">
+      <div class="emoji">🏎️</div>
+      <h2>Araba Yarışı</h2>
+      <p>Enes ile Fatih Mert yarışıyor! Sadece ◀ ▶ — tek ya da iki kişi. 🇹🇷</p>
+      <span class="btn green">Oyna</span>
+      <div class="mini-stats">Rekor <b id="best-yaris">0</b> · <b id="plays-yaris">0</b> oyun · <b id="time-yaris">0s</b></div>
+    </a>
+
     <a class="game-card c-stats" href="stats.html">
       <div class="emoji">📊</div>
       <h2>My Progress</h2>
@@ -131,7 +139,7 @@ $("t-plays").textContent = t.plays;
 $("t-acc").textContent = t.accuracy + "%";
 $("t-streak").textContent = EGStats.streak();
 
-["word", "flag", "map", "turkey", "math", "kelime", "proje", "futbol", "kahraman"].forEach(function (k) {
+["word", "flag", "map", "turkey", "math", "kelime", "proje", "futbol", "kahraman", "yaris"].forEach(function (k) {
   var g = d.games[k] || { best: 0, plays: 0, timeMs: 0 };
   $("best-" + k).textContent = g.best;
   $("plays-" + k).textContent = g.plays;

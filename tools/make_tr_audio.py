@@ -69,6 +69,11 @@ for name, intro in LEVELS:
 add("Harika! Bölümü bitirdin.")
 add("Olsun, tekrar deneyelim!")
 
+# --- Araba Yarışı ----------------------------------------------------
+add("Başla!")
+add("Enes kazandı!")
+add("Fatih Mert kazandı!")
+
 # --- Türkiye İlleri ----------------------------------------------------
 geo = json.loads(read("assets", "geo", "turkey.json"))
 provinces = [f["n"] for f in geo["features"]]

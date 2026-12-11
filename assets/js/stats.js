@@ -17,7 +17,8 @@
     kelime: { name: "Kelime Tamamlama", emoji: "🔤", href: "kelime.html" },
     proje: { name: "Proje Çocuk", emoji: "🌟", href: "proje-cocuk.html" },
     futbol: { name: "Futbol Kulüpleri", emoji: "⚽", href: "futbol.html" },
-    kahraman: { name: "Süper Kahramanlar", emoji: "🦸", href: "super-kahraman.html" }
+    kahraman: { name: "Süper Kahramanlar", emoji: "🦸", href: "super-kahraman.html" },
+    yaris: { name: "Araba Yarışı", emoji: "🏎️", href: "araba-yarisi.html" }
   };
 
   var SCHEMA = 2;   // bump this when the shape of the saved JSON changes

@@ -222,6 +222,7 @@ h1, h2, h3 {
 .game-card.c-proje { --accent: var(--yellow); }
 .game-card.c-futbol { --accent: var(--green); }
 .game-card.c-kahraman { --accent: var(--red); }
+.game-card.c-yaris { --accent: var(--blue); }
 
 .mini-stats { font-size: 13px; color: var(--ink); margin-top: 12px; font-weight: 700; }
 .mini-stats b { color: var(--ink); }
