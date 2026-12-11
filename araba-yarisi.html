@@ -208,11 +208,11 @@ var RACERS = [
 RACERS.forEach(function (r) { r.pic = new Image(); r.pic.src = r.img; });
 
 var TRACKS = [
-  { name: "Park",  emoji: "🌳", sub: "kolay",  len: 6500,  speed: 215, density: 0.45, ai: 0.62,
+  { name: "Park",  emoji: "🌳", sub: "kolay",  len: 14000, speed: 290, density: 0.3,  ai: 0.62,
     grass: "#7ed957", grass2: "#6fcb49", road: "#5d6270", deco: ["🌳", "🌷", "🌲", "🌻"] },
-  { name: "Sahil", emoji: "🏖️", sub: "orta",  len: 8500,  speed: 235, density: 0.6,  ai: 0.72,
+  { name: "Sahil", emoji: "🏖️", sub: "orta",  len: 19000, speed: 310, density: 0.38, ai: 0.72,
     grass: "#f3d58c", grass2: "#ead07a", road: "#6a6f7c", deco: ["🌴", "⛱️", "🐚", "🦀"] },
-  { name: "Kar",   emoji: "⛄", sub: "uzun",   len: 10500, speed: 250, density: 0.72, ai: 0.78,
+  { name: "Kar",   emoji: "⛄", sub: "uzun",   len: 24000, speed: 330, density: 0.46, ai: 0.78,
     grass: "#eef5ff", grass2: "#dfe9f7", road: "#636b7e", deco: ["⛄", "🌲", "❄️", "🏔️"] }
 ];
 
@@ -343,7 +343,7 @@ function makeCar(ri, lane, isAI, ctl) {
 function buildTrack() {
   var T = TRACKS[S.track], objs = [], id = 0;
   seed = (Date.now() & 0xffffff) || 7;
-  for (var d = 700; d < T.len - 350; d += 210 + Math.floor(rnd() * 90)) {
+  for (var d = 700; d < T.len - 350; d += 260 + Math.floor(rnd() * 120)) {
     var lanes = [0, 1, 2, 3].sort(function () { return rnd() - 0.5; });
     var k = 0;
     if (rnd() < T.density) {
