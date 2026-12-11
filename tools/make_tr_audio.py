@@ -89,6 +89,14 @@ for line in ["Yarış başladı!", "Başa baş gidiyorlar!", "Çok çekişmeli b
              "Çarpışma! Ne yarış ama!", "Son düzlüğe girdik!"]:
     add(line, VOICE_M)
 
+# --- Penaltı Atışları (spiker) — cümleler penalti.html ile birebir aynı
+for name in ["Enes", "Fatih Mert"]:
+    for line in ["{n} topun başında!", "Gol! {n} attı!",
+                 "Kurtardı! {n} harika bir kurtarış yaptı!", "{n} penaltılarla kazandı!"]:
+        add(line.format(n=name), VOICE_M)
+for line in ["Penaltı atışları başlıyor!", "Altın vuruş!", "Elinden kaçtı! Gol!", "Direkten döndü!"]:
+    add(line, VOICE_M)
+
 # --- Türkiye İlleri ----------------------------------------------------
 geo = json.loads(read("assets", "geo", "turkey.json"))
 provinces = [f["n"] for f in geo["features"]]

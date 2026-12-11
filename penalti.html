@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Penaltı Atışları — Enes &amp; Fatih Mert Gaming</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🥅</text></svg>">
+<link rel="stylesheet" href="assets/css/style.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Space+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
+
+<style>
+/* ==================================================================
+   PENALTI ATIŞLARI — sadece bu sayfaya ait stiller.
+   ================================================================== */
+.pn-stage {
+  position: relative; width: 100%; max-width: 900px; margin: 0 auto;
+  aspect-ratio: 16 / 9; max-height: 62vh;
+  border: var(--brut-border); box-shadow: var(--shadow);
+  background: #1b3a6b; overflow: hidden; user-select: none; -webkit-user-select: none;
+}
+.pn-stage.tall { aspect-ratio: 3 / 4; max-width: 480px; max-height: 58vh; }
+.pn-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+.pn-tools { position: absolute; right: 8px; bottom: 8px; display: flex; gap: 6px; z-index: 4; }
+.pn-tools button {
+  width: 36px; height: 36px; font-size: 16px; line-height: 1; padding: 0; cursor: pointer;
+  border: 2px solid var(--black); background: #fff; box-shadow: 2px 2px 0 var(--black);
+}
+.pn-tools button.off { opacity: .45; }
+
+/* alttaki iki oyuncu paneli: herkes kendi tarafında gizlice seçer */
+.pn-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; max-width: 900px; margin: 14px auto 0; }
+.pn-controls.one { grid-template-columns: 1fr; max-width: 520px; }
+.pn-side {
+  background: var(--paper); border: var(--brut-border); box-shadow: var(--shadow-sm);
+  padding: 10px; text-align: center; min-height: 128px;
+}
+.pn-side.off { opacity: .55; }
+.pn-head { display: flex; align-items: center; justify-content: center; gap: 8px; font-weight: 800; font-size: 15px; }
+.pn-head img { width: 38px; height: 38px; border-radius: 50%; border: 3px solid var(--black); }
+.pn-role { display: inline-block; padding: 2px 8px; border: 2px solid var(--black); font-size: 13px; background: var(--yellow); }
+.pn-role.keep { background: #8fe3ff; }
+.pn-btns { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+.pn-btns button {
+  border: 3px solid var(--black); background: #fff; box-shadow: 3px 3px 0 var(--black);
+  font-family: inherit; font-weight: 800; font-size: 15px; padding: 14px 4px; cursor: pointer; color: var(--ink);
+  touch-action: manipulation;
+}
+.pn-btns button:active { transform: translate(3px, 3px); box-shadow: none; }
+.pn-btns button .e { display: block; font-size: 26px; line-height: 1.1; }
+.pn-msg { margin-top: 12px; font-weight: 800; font-size: 18px; }
+.pn-keys { font-size: 11px; color: var(--muted); margin-top: 6px; font-weight: 700; }
+
+/* ekranlar */
+.pn-screen {
+  position: absolute; inset: 0; z-index: 6; display: flex; align-items: center; justify-content: center;
+  padding: 10px; text-align: center; background: rgba(17,17,17,.55); overflow-y: auto;
+}
+.pn-panel {
+  background: var(--paper); border: var(--brut-border); box-shadow: var(--shadow);
+  padding: 12px 14px 14px; width: 100%; max-width: 480px; margin: auto 0;
+}
+.pn-panel h2 { margin: 0 0 6px; font-size: 22px; }
+.pn-panel p { margin: 4px 0; font-size: 14px; font-weight: 600; }
+.pn-panel .btn { width: 100%; margin-top: 8px; font-size: 18px; padding: 11px; }
+.pn-label { font-size: 12px; font-weight: 800; letter-spacing: .5px; margin: 10px 0 5px; text-transform: uppercase; }
+.pn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.pn-opt {
+  border: 2px solid var(--black); background: #fff; box-shadow: 3px 3px 0 var(--black);
+  padding: 7px 4px; cursor: pointer; font-family: inherit; font-weight: 800; font-size: 13px; color: var(--ink);
+}
+.pn-opt.on { background: var(--yellow); transform: translate(3px, 3px); box-shadow: none; }
+.pn-opt .e { display: block; font-size: 22px; line-height: 1.15; }
+.pn-opt img { width: 58px; height: 58px; border-radius: 50%; border: 3px solid var(--black); display: block; margin: 0 auto 4px; }
+.pn-win img { width: 110px; height: 110px; border-radius: 50%; border: 4px solid var(--black); box-shadow: var(--shadow-sm); }
+
+@media (max-width: 560px) {
+  .pn-controls { gap: 8px; }
+  .pn-side { padding: 7px; }
+  .pn-head { font-size: 12px; gap: 5px; flex-wrap: wrap; }
+  .pn-head img { width: 30px; height: 30px; }
+  .pn-btns { gap: 5px; }
+  .pn-btns button { font-size: 11px; padding: 10px 2px; }
+  .pn-btns button .e { font-size: 22px; }
+  .pn-keys { display: none; }
+  .pn-panel h2 { font-size: 19px; }
+  .pn-opt img { width: 46px; height: 46px; }
+}
+@media (max-height: 460px) {
+  .pn-stage { max-height: 54vh; }
+  .pn-panel { padding: 8px 10px 10px; }
+  .pn-opt img { width: 38px; height: 38px; }
+  .pn-panel .btn { padding: 8px; font-size: 16px; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar"></div>
+
+  <div class="pn-stage" id="stage">
+    <canvas id="cv"></canvas>
+    <div class="pn-tools"><button id="btnSfx" title="Ses">🔊</button></div>
+
+    <!-- ana menü -->
+    <div class="pn-screen" id="scrMenu">
+      <div class="pn-panel">
+        <h2>🥅 Penaltı Atışları</h2>
+        <div class="pn-label">Kaç kişi oynuyor?</div>
+        <div class="pn-row" id="modeRow">
+          <button class="pn-opt" data-mode="1"><span class="e">👤</span>1 OYUNCU</button>
+          <button class="pn-opt on" data-mode="2"><span class="e">👥</span>2 OYUNCU</button>
+        </div>
+        <div class="pn-label" id="whoLabel">Oyuncular</div>
+        <div class="pn-row" id="whoRow"></div>
+        <button class="btn green" id="btnPlay">⚽ MAÇ BAŞLASIN</button>
+        <p style="font-size:12px;margin-top:8px">Her turda ikiniz de <b>bir penaltı atıp bir penaltı kurtarıyorsunuz</b>. 5 tur! Vuran ve kaleci aynı anda gizlice <b>Sol · Orta · Sağ</b> seçer. Berabere biterse <b>altın vuruş</b>!</p>
+      </div>
+    </div>
+
+    <!-- sonuç -->
+    <div class="pn-screen" id="scrDone" hidden>
+      <div class="pn-panel">
+        <div class="pn-win"><img id="winImg" alt=""></div>
+        <h2 id="winTitle">Kazandın!</h2>
+        <p id="winText"></p>
+        <button class="btn green" id="btnAgain">🔄 TEKRAR OYNA</button>
+        <button class="btn ghost" id="btnMenu">🏠 Menü</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- iki oyuncu paneli -->
+  <div class="pn-controls" id="controls" hidden>
+    <div class="pn-side" id="side0"></div>
+    <div class="pn-side" id="side1"></div>
+  </div>
+
+  <p class="footer-note">Enes &amp; Fatih Mert için ❤️ ile yapıldı</p>
+</div>
+
+<script src="assets/js/config.js"></script>
+<script src="assets/js/stats.js"></script>
+<script src="assets/js/app.js"></script>
+<script>
+/* ==================================================================
+   PENALTI ATIŞLARI
+   İki çocuk (Enes, Fatih Mert) — her turda ikisi de bir penaltı atar
+   ve bir penaltı kurtarır. 5 tur; berabere biterse altın vuruş.
+   Vuran ve kaleci aynı anda gizlice Sol / Orta / Sağ seçer:
+   - aynı yönü seçerlerse kaleci genelde kurtarır,
+   - farklı yönlerse gol,
+   - köşelere atılan şut bazen direkten döner.
+   1 oyuncuda diğer çocuğu bilgisayar oynar.
+   Spiker sesleri tools/make_tr_audio.py ile üretilen gerçek kayıtlar.
+   ================================================================== */
+EG.Auth.guard();
+EG.buildTopbar("Penaltı Atışları 🥅", "Gol at, kurtar, şampiyon ol!", "hub.html", { tr: true });
+EGStats.beginSession("penalti");
+
+(function () {
+"use strict";
+var $ = function (id) { return document.getElementById(id); };
+
+/* ============================================================
+   1) OYUNCULAR
+   ============================================================ */
+var PLAYERS = [
+  { id: "enes",  name: "ENES",       say: "Enes",       img: "assets/img/yaris/enes.png",  shirt: "#2f6fe4", shorts: "#ffffff", keys: ["a", "s", "d"], keyText: "A · S · D" },
+  { id: "fatih", name: "FATİH MERT", say: "Fatih Mert", img: "assets/img/yaris/fatih.png", shirt: "#ff7a2f", shorts: "#222222", keys: ["j", "k", "l"], keyText: "J · K · L  ya da  ← ↓ →" }
+];
+PLAYERS.forEach(function (p) { p.pic = new Image(); p.pic.src = p.img; });
+
+var ROUNDS = 5;
+
+/* ============================================================
+   2) EKRAN
+   ============================================================ */
+var stage = $("stage"), cv = $("cv"), ctx = cv.getContext("2d");
+var W = 640, H = 360, tall = false;
+function resize() {
+  tall = window.matchMedia("(orientation: portrait) and (max-width: 700px)").matches;
+  stage.classList.toggle("tall", tall);
+  var r = stage.getBoundingClientRect();
+  H = tall ? 480 : 360;
+  W = Math.max(300, Math.round(H * r.width / Math.max(1, r.height)));
+  var dpr = Math.min(window.devicePixelRatio || 1, 2);
+  cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
+  ctx.setTransform(cv.width / W, 0, 0, cv.height / H, 0, 0);
+}
+window.addEventListener("resize", resize);
+window.addEventListener("orientationchange", function () { setTimeout(resize, 200); });
+
+/* kale ölçüleri (ekrana göre) */
+function goal() {
+  var gw = Math.min(W * 0.82, 430), gh = gw * 0.36, top = tall ? 120 : 78;
+  return { x: W / 2 - gw / 2, y: top, w: gw, h: gh, bottom: top + gh, cx: W / 2 };
+}
+function colX(c) { var g = goal(); return g.cx + c * g.w * 0.32; }
+function spot() { return { x: W / 2, y: H - (tall ? 60 : 38) }; }
+
+/* ============================================================
+   3) SES
+   ============================================================ */
+var Sfx = (function () {
+  var ac = null, on = true;
+  function c() {
+    if (!ac) { var A = window.AudioContext || window.webkitAudioContext; if (A) ac = new A(); }
+    if (ac && ac.state === "suspended") ac.resume();
+    return ac;
+  }
+  function beep(f, d, type, vol, when) {
+    var a = c(); if (!a || !on) return;
+    var t = a.currentTime + (when || 0), o = a.createOscillator(), g = a.createGain();
+    o.type = type || "square"; o.frequency.setValueAtTime(f, t);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol || 0.12, t + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    o.connect(g).connect(a.destination); o.start(t); o.stop(t + d + 0.03);
+  }
+  function noise(d, vol, when) {           // kalabalık uğultusu
+    var a = c(); if (!a || !on) return;
+    var n = Math.floor(a.sampleRate * d), b = a.createBuffer(1, n, a.sampleRate), x = b.getChannelData(0);
+    for (var i = 0; i < n; i++) x[i] = (Math.random() * 2 - 1) * (1 - i / n);
+    var s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
+    f.type = "bandpass"; f.frequency.value = 900; g.gain.value = vol;
+    s.buffer = b; s.connect(f).connect(g).connect(a.destination); s.start(a.currentTime + (when || 0));
+  }
+  return {
+    unlock: function () { c(); },
+    set: function (v) { on = v; }, isOn: function () { return on; },
+    pick:    function () { beep(660, 0.06, "triangle", 0.08); },
+    whistle: function () { beep(2300, 0.25, "sine", 0.1); beep(2500, 0.35, "sine", 0.08, 0.28); },
+    kick:    function () { beep(120, 0.09, "square", 0.18); },
+    goal:    function () { noise(1.6, 0.35); [523, 659, 784, 1047].forEach(function (f, i) { beep(f, 0.2, "square", 0.1, 0.1 + i * 0.1); }); },
+    save:    function () { beep(200, 0.12, "triangle", 0.18); noise(0.9, 0.2, 0.05); },
+    post:    function () { beep(1250, 0.35, "triangle", 0.15); beep(1600, 0.3, "sine", 0.06); },
+    win:     function () { [523, 659, 784, 1047, 1319].forEach(function (f, i) { beep(f, 0.2, "square", 0.11, i * 0.12); }); }
+  };
+})();
+
+/* spiker: kısa, gerçek kayıtlı cümleler */
+function spk(text) { if (Sfx.isOn()) EG.speak(text, "tr-TR"); }
+
+/* ============================================================
+   4) OYUN DURUMU
+   ============================================================ */
+var S = {
+  mode: 2, me: 0,
+  state: "menu",          // menu | toss | choose | anim | result | done
+  first: 0,               // ilk vuran
+  kick: 0,                // kaçıncı vuruş (0'dan)
+  res: [[], []],          // her oyuncunun vuruşları: "goal" | "save" | "post"
+  saves: [0, 0],
+  pick: [null, null],     // [vuranın seçimi, kalecinin seçimi]
+  out: null, t: 0, at: 0, msg: null
+};
+
+function shooterIdx() { return (S.first + S.kick % 2) % 2; }   // her turda önce ilk vuran, sonra diğeri
+function keeperIdx() { return 1 - shooterIdx(); }
+function roundNo() { return Math.floor(S.kick / 2) + 1; }
+function goals(i) { return S.res[i].filter(function (r) { return r === "goal"; }).length; }
+function isCpu(i) { return S.mode === 1 && i !== S.me; }
+
+function startMatch() {
+  resize();
+  S.res = [[], []]; S.saves = [0, 0]; S.kick = 0; S.out = null; S.msg = null;
+  S.first = Math.random() < 0.5 ? 0 : 1;
+  S.state = "toss"; S.at = S.t;
+  show(null); Sfx.unlock(); Sfx.whistle();
+  spk("Penaltı atışları başlıyor!");
+  $("controls").hidden = false;
+  renderSides();
+}
+
+function startKick() {
+  S.pick = [null, null]; S.out = null; S.msg = null;
+  S.state = "choose"; S.at = S.t;
+  var sh = shooterIdx();
+  if (S.kick === ROUNDS * 2) spk("Altın vuruş!");
+  else spk(PLAYERS[sh].say + " topun başında!");
+  renderSides();
+  // bilgisayar biraz düşünür, sonra seçer
+  [0, 1].forEach(function (i) {
+    if (isCpu(i)) setTimeout(function () { if (S.state === "choose") choose(i, Math.floor(Math.random() * 3) - 1); }, 700 + Math.random() * 700);
+  });
+}
+
+/* i: oyuncu, d: -1 sol, 0 orta, 1 sağ (ekranda görüldüğü gibi) */
+function choose(i, d) {
+  if (S.state !== "choose") return;
+  var role = i === shooterIdx() ? 0 : 1;
+  if (S.pick[role] !== null) return;
+  S.pick[role] = d;
+  if (!isCpu(i)) Sfx.pick();
+  renderSides();
+  if (S.pick[0] !== null && S.pick[1] !== null) setTimeout(kickOff, 350);
+}
+
+function kickOff() {
+  var s = S.pick[0], k = S.pick[1], g = goal(), r = Math.random(), out;
+  if (s !== 0 && r < 0.1) out = "post";                   // köşeye çok sert: direk!
+  else if (s === k) out = Math.random() < 0.88 ? "save" : "slip";
+  else out = "goal";
+  S.out = {
+    type: out, s: s, k: k,
+    tx: colX(s) + (Math.random() - 0.5) * g.w * 0.08,
+    ty: g.y + g.h * (s === 0 ? 0.35 + Math.random() * 0.3 : 0.22 + Math.random() * 0.5)
+  };
+  if (out === "post") { S.out.tx = s < 0 ? g.x + 4 : g.x + g.w - 4; S.out.ty = g.y + g.h * (0.2 + Math.random() * 0.4); }
+  S.state = "anim"; S.at = S.t;
+  renderSides();
+}
+
+function resolve() {
+  var sh = shooterIdx(), kp = keeperIdx(), o = S.out;
+  var scored = o.type === "goal" || o.type === "slip";
+  S.res[sh].push(scored ? "goal" : o.type === "post" ? "post" : "save");
+  if (o.type === "save") S.saves[kp]++;
+  if (!isCpu(sh) && scored) EGStats.answer(true);
+  if (!isCpu(kp) && o.type === "save") EGStats.answer(true);
+  if (scored) { Sfx.goal(); EG.confetti && EG.confetti(60); S.msg = { text: "GOOOL! ⚽", color: "#2dd881" }; }
+  else if (o.type === "save") { Sfx.save(); S.msg = { text: "KURTARDI! 🧤", color: "#8fe3ff" }; }
+  else { Sfx.post(); S.msg = { text: "DİREK! 😮", color: "#ffd23f" }; }
+  if (o.type === "goal") spk("Gol! " + PLAYERS[sh].say + " attı!");
+  else if (o.type === "slip") spk("Elinden kaçtı! Gol!");
+  else if (o.type === "save") spk("Kurtardı! " + PLAYERS[kp].say + " harika bir kurtarış yaptı!");
+  else spk("Direkten döndü!");
+  S.state = "result"; S.at = S.t;
+  renderSides();
+}
+
+function nextKick() {
+  S.kick++;
+  // tur bittiyse ve 5 tur tamamsa (ya da altın vuruşta) kazananı kontrol et
+  if (S.kick % 2 === 0 && S.kick >= ROUNDS * 2 && goals(0) !== goals(1)) return finish();
+  startKick();
+}
+
+/* ============================================================
+   5) ÇİZİM
+   ============================================================ */
+function rr(x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+function ease(t) { return t < 0 ? 0 : t > 1 ? 1 : 1 - Math.pow(1 - t, 3); }
+function lerp(a, b, t) { return a + (b - a) * t; }
+
+function drawFace(p, x, y, r) {
+  ctx.beginPath(); ctx.arc(x, y, r + 3, 0, 7); ctx.fillStyle = "#fff"; ctx.fill();
+  ctx.lineWidth = 3; ctx.strokeStyle = "#111"; ctx.stroke();
+  if (p.pic.complete && p.pic.naturalWidth) {
+    ctx.save(); ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.clip();
+    ctx.drawImage(p.pic, x - r, y - r, r * 2, r * 2); ctx.restore();
+  }
+}
+
+function drawField() {
+  var g = goal();
+  // tribün
+  var sky = ctx.createLinearGradient(0, 0, 0, g.bottom);
+  sky.addColorStop(0, "#0f2449"); sky.addColorStop(1, "#24508f");
+  ctx.fillStyle = sky; ctx.fillRect(0, 0, W, g.bottom + 10);
+  for (var i = 0; i < 160; i++) {                       // seyirciler
+    var x = (i * 53.7) % W, y = 8 + ((i * 29.3) % (g.y - 4));
+    var jump = (S.state === "result" && S.out && (S.out.type === "goal" || S.out.type === "slip")) ? Math.abs(Math.sin(S.t * 12 + i)) * 4 : 0;
+    ctx.fillStyle = ["#ffd23f", "#ff5a5a", "#ffffff", "#2dd881", "#8fe3ff"][i % 5];
+    ctx.globalAlpha = 0.55; ctx.beginPath(); ctx.arc(x, y - jump, 3, 0, 7); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  // çim
+  var gy = g.bottom - 2;
+  for (var s = 0; s < 8; s++) {
+    ctx.fillStyle = s % 2 ? "#3aa845" : "#45b852";
+    var y0 = gy + (H - gy) * Math.pow(s / 8, 1.3), y1 = gy + (H - gy) * Math.pow((s + 1) / 8, 1.3);
+    ctx.fillRect(0, y0, W, y1 - y0 + 1);
+  }
+  // ceza sahası çizgileri
+  ctx.strokeStyle = "rgba(255,255,255,.8)"; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W, gy); ctx.stroke();
+  var bw = g.w * 1.5, bh = (H - gy) * 0.55;
+  ctx.beginPath(); ctx.moveTo(W / 2 - bw / 2, gy); ctx.lineTo(W / 2 - bw / 2 - 30, gy + bh);
+  ctx.lineTo(W / 2 + bw / 2 + 30, gy + bh); ctx.lineTo(W / 2 + bw / 2, gy); ctx.stroke();
+  var sp = spot(); ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.ellipse(sp.x, sp.y + 10, 6, 3, 0, 0, 7); ctx.fill();
+}
+
+function drawGoal(bulge) {
+  var g = goal();
+  // ağ
+  ctx.fillStyle = "rgba(255,255,255,.08)"; ctx.fillRect(g.x, g.y, g.w, g.h);
+  ctx.strokeStyle = "rgba(255,255,255,.45)"; ctx.lineWidth = 1;
+  var step = 14;
+  for (var x = g.x; x <= g.x + g.w; x += step) {
+    ctx.beginPath();
+    for (var y = g.y; y <= g.bottom; y += 6) {
+      var dx = 0, dy = 0;
+      if (bulge) { var d = Math.hypot(x - bulge.x, y - bulge.y); var f = Math.max(0, 1 - d / 60) * bulge.p; dx = (x - bulge.x) * f * 0.15; dy = -f * 10; }
+      if (y === g.y) ctx.moveTo(x + dx, y + dy); else ctx.lineTo(x + dx, y + dy);
+    }
+    ctx.stroke();
+  }
+  for (var y2 = g.y; y2 <= g.bottom; y2 += step) {
+    ctx.beginPath(); ctx.moveTo(g.x, y2); ctx.lineTo(g.x + g.w, y2); ctx.stroke();
+  }
+  // direkler
+  ctx.fillStyle = "#fff"; ctx.strokeStyle = "#111"; ctx.lineWidth = 2;
+  [[g.x - 8, g.y - 8, 8, g.h + 8], [g.x + g.w, g.y - 8, 8, g.h + 8], [g.x - 8, g.y - 8, g.w + 16, 8]].forEach(function (b) {
+    ctx.fillRect(b[0], b[1], b[2], b[3]); ctx.strokeRect(b[0], b[1], b[2], b[3]);
+  });
+}
+
+function drawKeeper(p, x, y, rot, lift, scale) {
+  ctx.save(); ctx.translate(x, y - lift); ctx.rotate(rot); ctx.scale(scale, scale);
+  // bacaklar
+  ctx.fillStyle = "#111"; ctx.fillRect(-14, 18, 10, 26); ctx.fillRect(4, 18, 10, 26);
+  // şort
+  ctx.fillStyle = p.shorts; rr(-18, 6, 36, 18, 4); ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = "#111"; ctx.stroke();
+  // kollar (eldivenler)
+  ctx.strokeStyle = "#2b2b2b"; ctx.lineWidth = 9; ctx.lineCap = "round";
+  ctx.beginPath(); ctx.moveTo(-18, -22); ctx.lineTo(-38, -46); ctx.moveTo(18, -22); ctx.lineTo(38, -46); ctx.stroke();
+  ctx.fillStyle = "#ffd23f";
+  [[-40, -49], [40, -49]].forEach(function (h) { ctx.beginPath(); ctx.arc(h[0], h[1], 8, 0, 7); ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = "#111"; ctx.stroke(); });
+  // forma (kaleci: yeşil, kenarı oyuncunun rengi)
+  rr(-20, -30, 40, 40, 8); ctx.fillStyle = "#1fbf6a"; ctx.fill();
+  ctx.lineWidth = 4; ctx.strokeStyle = p.shirt; ctx.stroke();
+  ctx.font = "bold 16px 'Archivo Black', sans-serif"; ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillText("1", 0, -9);
+  ctx.restore();
+  // kafa: fotoğraf (dik kalsın)
+  var hx = x + Math.sin(rot) * 44 * scale, hy = y - lift - Math.cos(rot) * 44 * scale;
+  drawFace(p, hx, hy, 19 * scale);
+}
+
+function drawShooter(p, x, y, kickT) {
+  // arkadan görünen oyuncu
+  ctx.save(); ctx.translate(x, y);
+  var leg = kickT > 0 ? Math.sin(Math.min(1, kickT) * Math.PI) * 0.9 : 0;
+  ctx.fillStyle = "#111";
+  ctx.save(); ctx.translate(-7, 20); ctx.rotate(-leg * 0.3); ctx.fillRect(-5, 0, 10, 28); ctx.restore();
+  ctx.save(); ctx.translate(7, 20); ctx.rotate(leg); ctx.fillRect(-5, 0, 10, 28); ctx.restore();
+  ctx.fillStyle = p.shorts; rr(-17, 8, 34, 16, 4); ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = "#111"; ctx.stroke();
+  rr(-20, -28, 40, 40, 8); ctx.fillStyle = p.shirt; ctx.fill(); ctx.lineWidth = 3; ctx.stroke();
+  ctx.font = "bold 18px 'Archivo Black', sans-serif"; ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillText(p.id === "enes" ? "7" : "10", 0, -8);
+  ctx.restore();
+  drawFace(p, x, y - 46, 19);
+}
+
+function drawBall(x, y, r) {
+  ctx.fillStyle = "rgba(0,0,0,.25)"; ctx.beginPath(); ctx.ellipse(x + 3, y + r * 0.9, r, r * 0.35, 0, 0, 7); ctx.fill();
+  ctx.font = Math.round(r * 2.2) + "px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillText("⚽", x, y);
+}
+
+function drawScore() {
+  // üstte: iki oyuncunun vuruşları
+  var n = Math.max(ROUNDS, S.res[0].length, S.res[1].length);
+  var small = tall || W < 520, dot = small ? 8 : 10, gap = small ? 20 : 24;
+  [0, 1].forEach(function (i) {
+    var p = PLAYERS[i], y = 8, rowW = 34 + n * gap + 34;
+    var x0 = i === 0 ? 8 : W - 8 - rowW;
+    if (tall) { x0 = W / 2 - rowW / 2; y = 8 + i * 44; }
+    rr(x0, y, rowW, 38, 8); ctx.fillStyle = "rgba(255,255,255,.93)"; ctx.fill();
+    ctx.lineWidth = 2; ctx.strokeStyle = "#111"; ctx.stroke();
+    drawFace(p, x0 + 19, y + 19, 13);
+    for (var k = 0; k < n; k++) {
+      var r = S.res[i][k], cx = x0 + 42 + k * gap + gap / 2 - 4;
+      ctx.beginPath(); ctx.arc(cx, y + 19, dot, 0, 7);
+      ctx.fillStyle = r === "goal" ? "#2dd881" : r ? "#ff5a5a" : "#e4e4e4"; ctx.fill();
+      ctx.lineWidth = 2; ctx.strokeStyle = "#111"; ctx.stroke();
+      if (r) { ctx.fillStyle = "#111"; ctx.font = "bold " + (dot + 2) + "px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(r === "goal" ? "✓" : "✗", cx, y + 20); }
+    }
+    ctx.font = "bold 20px 'Archivo Black', sans-serif"; ctx.fillStyle = "#111"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText(String(goals(i)), x0 + rowW - 18, y + 20);
+  });
+  // ortada tur yazısı
+  if (!tall && S.state !== "menu") {
+    var label = S.kick >= ROUNDS * 2 ? "ALTIN VURUŞ" : roundNo() + ". TUR";
+    if (S.state === "done") label = "MAÇ BİTTİ";
+    ctx.font = "bold 13px 'Space Grotesk', sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    var tw = ctx.measureText(label).width + 18;
+    rr(W / 2 - tw / 2, 14, tw, 26, 13); ctx.fillStyle = "#111"; ctx.fill();
+    ctx.fillStyle = "#ffd23f"; ctx.fillText(label, W / 2, 28);
+  }
+}
+
+function bigText(text, color, y, size) {
+  ctx.font = size + "px 'Archivo Black', sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.lineWidth = 8; ctx.strokeStyle = "#111"; ctx.fillStyle = color;
+  ctx.strokeText(text, W / 2, y); ctx.fillText(text, W / 2, y);
+}
+
+function draw() {
+  var g = goal(), sp = spot();
+  drawField();
+  var sh = PLAYERS[shooterIdx()], kp = PLAYERS[keeperIdx()];
+  var t = S.t - S.at;
+
+  // kaleci
+  var kx = g.cx, ky = g.bottom - 44, rot = Math.sin(S.t * 2.5) * 0.05, lift = 0, sc = Math.min(1.25, g.h / 120);
+  var o = S.out, bulge = null;
+  if ((S.state === "anim" || S.state === "result") && o) {
+    var dive = S.state === "anim" ? ease((t - 0.5) / 0.45) : 1;
+    kx = lerp(g.cx, g.cx + o.k * g.w * 0.3, dive);
+    rot = o.k * 1.15 * dive; lift = (o.k !== 0 ? 22 : 30) * Math.sin(dive * Math.PI * (o.k !== 0 ? 0.5 : 1));
+  }
+  if (S.state !== "menu") {
+    // ağ topla birlikte esner
+    if (o && (o.type === "goal" || o.type === "slip")) {
+      var bt = S.state === "result" ? 1 : ease((t - 0.95) / 0.2);
+      if (bt > 0) bulge = { x: o.tx, y: o.ty, p: Math.min(1, bt) * (S.state === "result" ? Math.max(0, 1 - (t) / 1.2) + 0.2 : 1) };
+    }
+  }
+  drawGoal(bulge);
+  if (S.state !== "menu") drawKeeper(kp, kx, ky, rot, lift, sc);
+
+  // top ve vuran
+  var bx = sp.x, by = sp.y, br = 14, shx = sp.x - 46, shy = sp.y - 18, kickT = 0;
+  if (S.state === "anim" && o) {
+    var run = Math.min(1, t / 0.4);
+    shx = lerp(sp.x - 46, sp.x - 18, run); shy = lerp(sp.y - 18, sp.y - 26, run);
+    if (t > 0.4) {
+      kickT = (t - 0.4) / 0.3;
+      var f = Math.min(1, (t - 0.4) / 0.55);
+      bx = lerp(sp.x, o.tx, f); by = lerp(sp.y, o.ty, f) - Math.sin(f * Math.PI) * 30; br = lerp(14, 8, f);
+      if (f >= 1 && o.type === "save") { var b2 = Math.min(1, (t - 0.95) / 0.4); bx = o.tx - o.k * 50 * b2 - (o.k === 0 ? 30 * b2 : 0); by = o.ty + (g.bottom + 30 - o.ty) * b2; }
+      if (f >= 1 && o.type === "post") { var b3 = Math.min(1, (t - 0.95) / 0.4); bx = o.tx + o.s * 90 * b3; by = o.ty - 30 * Math.sin(b3 * Math.PI) + 40 * b3; }
+    }
+  } else if (S.state === "result" && o) {
+    shx = sp.x - 18; shy = sp.y - 26; br = 8;
+    if (o.type === "goal" || o.type === "slip") { bx = o.tx; by = o.ty - 6; }
+    else if (o.type === "save") { bx = o.tx - o.k * 50 - (o.k === 0 ? 30 : 0); by = g.bottom + 30; }
+    else { bx = o.tx + o.s * 90; by = o.ty + 40; }
+  }
+  if (S.state !== "menu") {
+    drawShooter(sh, shx, shy, kickT);
+  }
+  drawBall(bx, by, br);
+
+  drawScore();
+
+  // yazılar
+  if (S.state === "toss") {
+    var flip = Math.abs(Math.sin(t * 10)) * (t < 1.6 ? 1 : 0);
+    ctx.save(); ctx.translate(W / 2, H * 0.48); ctx.scale(1, t < 1.6 ? Math.max(0.1, flip) : 1);
+    ctx.beginPath(); ctx.arc(0, 0, 34, 0, 7); ctx.fillStyle = "#ffd23f"; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = "#111"; ctx.stroke();
+    ctx.restore();
+    if (t >= 1.6) { drawFace(PLAYERS[S.first], W / 2, H * 0.48, 30); bigText(PLAYERS[S.first].name + " BAŞLIYOR!", "#ffd23f", H * 0.48 + 62, tall ? 22 : 28); }
+    else bigText("YAZI TURA…", "#fff", H * 0.48 + 62, tall ? 22 : 28);
+  } else if (S.state === "choose") {
+    var a = S.pick[0] !== null, b = S.pick[1] !== null;
+    // rolleri alttaki paneller gösteriyor; burada sadece kimin seçtiği yazar (kalenin üstünde)
+    var hint = !a && !b ? "İkiniz de gizlice seçin! 🤫" : !a ? "⚽ " + sh.name + " seçiyor…" : !b ? "🧤 " + kp.name + " seçiyor…" : "Hazır!";
+    bigText(hint, "#ffd23f", g.y - (tall ? 22 : 20), tall ? 14 : 16);
+  } else if (S.state === "result" && S.msg) {
+    var z = Math.min(1, t / 0.15);
+    ctx.save(); ctx.translate(0, 0);
+    bigText(S.msg.text, S.msg.color, g.y + g.h / 2, Math.round((tall ? 34 : 46) * z));
+    ctx.restore();
+  }
+}
+
+/* ============================================================
+   6) DÖNGÜ
+   ============================================================ */
+var last = performance.now();
+function frame(now) {
+  var dt = Math.min(0.05, (now - last) / 1000); last = now;
+  S.t += dt;
+  var t = S.t - S.at;
+  if (S.state === "toss" && t > 2.8) startKick();
+  else if (S.state === "anim") {
+    if (t > 0.4 && !S.kicked) { S.kicked = true; Sfx.kick(); }
+    if (t > 1.0) { S.kicked = false; resolve(); }
+  } else if (S.state === "result" && t > 2.4) nextKick();
+  draw();
+  requestAnimationFrame(frame);
+}
+
+/* ============================================================
+   7) PANELLER
+   ============================================================ */
+function renderSides() {
+  var one = S.mode === 1;
+  $("controls").classList.toggle("one", one);
+  [0, 1].forEach(function (i) {
+    var el = $("side" + i), p = PLAYERS[i];
+    if (one && i !== S.me) { el.hidden = true; return; }
+    el.hidden = false;
+    var shooting = i === shooterIdx();
+    var role = shooting ? '<span class="pn-role">⚽ VURUYOR</span>' : '<span class="pn-role keep">🧤 KALECİ</span>';
+    var head = '<div class="pn-head"><img src="' + p.img + '" alt=""> ' + p.name + " " + role + "</div>";
+    var body;
+    if (S.state !== "choose") {
+      body = '<div class="pn-msg">' + (S.state === "toss" ? "Yazı tura atılıyor… 🪙" : "⏳") + "</div>";
+    } else if (S.pick[shooting ? 0 : 1] !== null) {
+      body = '<div class="pn-msg">✅ Seçti! Bekle…</div>';            // seçimi gizli tut
+    } else {
+      var L = shooting ? ["SOL", "ORTA", "SAĞ"] : ["SOLA ATLA", "ORTADA", "SAĞA ATLA"];
+      var E = shooting ? ["↖️", "⬆️", "↗️"] : ["⬅️", "🧍", "➡️"];
+      body = '<div class="pn-btns">' + [-1, 0, 1].map(function (d, k) {
+        return '<button data-p="' + i + '" data-d="' + d + '"><span class="e">' + E[k] + "</span>" + L[k] + "</button>";
+      }).join("") + '</div><div class="pn-keys">Klavye: ' + (one ? "← ↓ →  ya da  A · S · D" : p.keyText) + "</div>";
+    }
+    el.classList.toggle("off", S.state === "choose" && S.pick[shooting ? 0 : 1] !== null);
+    el.innerHTML = head + body;
+  });
+}
+$("controls").addEventListener("click", function (e) {
+  var b = e.target.closest("[data-d]"); if (!b) return;
+  choose(+b.dataset.p, +b.dataset.d);
+});
+
+document.addEventListener("keydown", function (e) {
+  if (S.state !== "choose") return;
+  var k = e.key.toLowerCase(), map = { a: [0, -1], s: [0, 0], d: [0, 1], j: [1, -1], k: [1, 0], l: [1, 1],
+    arrowleft: [1, -1], arrowdown: [1, 0], arrowright: [1, 1] };
+  var m = map[k]; if (!m) return;
+  e.preventDefault();
+  var who = S.mode === 1 ? S.me : m[0];            // tek oyuncuda bütün tuşlar oyuncunun
+  choose(who, m[1]);
+});
+
+/* ============================================================
+   8) BİTİŞ VE MENÜ
+   ============================================================ */
+function show(id) { ["scrMenu", "scrDone"].forEach(function (s) { $(s).hidden = s !== id; }); }
+
+function finish() {
+  S.state = "done";
+  var w = goals(0) > goals(1) ? 0 : 1, l = 1 - w, win = PLAYERS[w];
+  Sfx.win(); EG.confetti && EG.confetti(150);
+  spk(win.say + " penaltılarla kazandı!");
+  $("winImg").src = win.img;
+  var title = win.name + " KAZANDI! 🏆";
+  if (S.mode === 1) title = w === S.me ? "Kazandın " + win.name + "! 🏆" : win.name + " kazandı! Bir daha dene 💪";
+  $("winTitle").textContent = title;
+  $("winText").innerHTML = "⚽ " + PLAYERS[0].name + " <b>" + goals(0) + "</b> – <b>" + goals(1) + "</b> " + PLAYERS[1].name +
+    "<br>🧤 Kurtarışlar: " + PLAYERS[0].name.split(" ")[0] + " " + S.saves[0] + " · " + PLAYERS[1].name.split(" ")[0] + " " + S.saves[1];
+  // istatistik: tek oyunculuda oyuncunun golleri+kurtarışları, iki kişide toplam
+  var me = S.mode === 1 ? S.me : null;
+  var score = me !== null ? goals(me) * 10 + S.saves[me] * 10 + (w === me ? 50 : 20)
+                          : (goals(0) + goals(1) + S.saves[0] + S.saves[1]) * 10 + 30;
+  EGStats.finishRound("penalti", score, S.res[0].length + S.res[1].length);
+  $("controls").hidden = true;
+  setTimeout(function () { show("scrDone"); }, 900);
+}
+
+function toMenu() { S.state = "menu"; $("controls").hidden = true; show("scrMenu"); }
+
+function renderMenu() {
+  $("whoRow").innerHTML = PLAYERS.map(function (p, i) {
+    var on = S.mode === 2 || S.me === i;
+    return '<button class="pn-opt' + (on ? " on" : "") + '" data-w="' + i + '"><img src="' + p.img + '" alt="">' + p.name + "</button>";
+  }).join("");
+  $("whoLabel").textContent = S.mode === 2 ? "Oyuncular" : "Sen kimsin?";
+  Array.prototype.forEach.call($("modeRow").children, function (b) { b.classList.toggle("on", +b.dataset.mode === S.mode); });
+}
+$("modeRow").addEventListener("click", function (e) {
+  var b = e.target.closest("[data-mode]"); if (!b) return; S.mode = +b.dataset.mode; renderMenu();
+});
+$("whoRow").addEventListener("click", function (e) {
+  var b = e.target.closest("[data-w]"); if (!b || S.mode === 2) return; S.me = +b.dataset.w; renderMenu();
+});
+$("btnPlay").onclick = startMatch;
+$("btnAgain").onclick = startMatch;
+$("btnMenu").onclick = toMenu;
+$("btnSfx").onclick = function () {
+  Sfx.set(!Sfx.isOn()); this.classList.toggle("off", !Sfx.isOn()); this.textContent = Sfx.isOn() ? "🔊" : "🔇";
+};
+
+renderMenu();
+resize();
+requestAnimationFrame(frame);
+EG.react && EG.react("idle", "Penaltı zamanı! ⚽");
+})();
+</script>
+</body>
+</html>

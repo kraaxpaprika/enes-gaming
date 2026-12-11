@@ -84,6 +84,14 @@
       <div class="mini-stats">Rekor <b id="best-yaris">0</b> · <b id="plays-yaris">0</b> oyun · <b id="time-yaris">0s</b></div>
     </a>
 
+    <a class="game-card c-penalti" href="penalti.html">
+      <div class="emoji">🥅</div>
+      <h2>Penaltı Atışları</h2>
+      <p>Enes ile Fatih Mert karşı karşıya: her turda bir penaltı at, bir penaltı kurtar. 5 tur! 🇹🇷</p>
+      <span class="btn green">Oyna</span>
+      <div class="mini-stats">Rekor <b id="best-penalti">0</b> · <b id="plays-penalti">0</b> oyun · <b id="time-penalti">0s</b></div>
+    </a>
+
     <a class="game-card c-stats" href="stats.html">
       <div class="emoji">📊</div>
       <h2>My Progress</h2>
@@ -139,7 +147,7 @@ $("t-plays").textContent = t.plays;
 $("t-acc").textContent = t.accuracy + "%";
 $("t-streak").textContent = EGStats.streak();
 
-["word", "flag", "map", "turkey", "math", "kelime", "proje", "futbol", "kahraman", "yaris"].forEach(function (k) {
+["word", "flag", "map", "turkey", "math", "kelime", "proje", "futbol", "kahraman", "yaris", "penalti"].forEach(function (k) {
   var g = d.games[k] || { best: 0, plays: 0, timeMs: 0 };
   $("best-" + k).textContent = g.best;
   $("plays-" + k).textContent = g.plays;

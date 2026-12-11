@@ -18,7 +18,8 @@
     proje: { name: "Proje Çocuk", emoji: "🌟", href: "proje-cocuk.html" },
     futbol: { name: "Futbol Kulüpleri", emoji: "⚽", href: "futbol.html" },
     kahraman: { name: "Süper Kahramanlar", emoji: "🦸", href: "super-kahraman.html" },
-    yaris: { name: "Araba Yarışı", emoji: "🏎️", href: "araba-yarisi.html" }
+    yaris: { name: "Araba Yarışı", emoji: "🏎️", href: "araba-yarisi.html" },
+    penalti: { name: "Penaltı Atışları", emoji: "🥅", href: "penalti.html" }
   };
 
   var SCHEMA = 2;   // bump this when the shape of the saved JSON changes

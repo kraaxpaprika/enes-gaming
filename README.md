@@ -17,6 +17,7 @@ Pure static HTML/CSS/JS — no build step, no framework, no server.
 | ⚽ **Futbol Kulüpleri** (TR) | Guess the football club from its crest — Süper Lig, Premier League, Serie A, La Liga |
 | 🦸 **Süper Kahramanlar** (TR) | A 2D platformer: five heroes (Enes, Fatih Mert, Arif, Zehra Nisa, Suat Alp), three levels, honey and stars |
 | 🏎️ **Araba Yarışı** (TR) | A top-down race between Enes and Fatih Mert (their photos drive the cars): ◀ ▶ and a horn, 1 player vs computer or 2 players on one screen. No obstacles — boost pads, turbo, stars and mystery boxes that give the trailing car one of ten random powers; cars bump each other off the road and grass slows you down. A commentator calls out the leader with real Turkish voice clips (Enes is "Lamin Yamal", Fatih Mert is "Max Verstappen") |
+| 🥅 **Penaltı Atışları** (TR) | Penalty shootout between Enes and Fatih Mert: each round both take one penalty and keep goal once, picking left / middle / right in secret; 5 rounds, then sudden death; 1 player vs computer or 2 players; real Turkish commentator |
 | 📊 **My Progress** | Scores, play time, streaks, badges, history, and the per-player table |
 
 ## Players
